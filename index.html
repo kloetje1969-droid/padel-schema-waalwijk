@@ -30,7 +30,7 @@
         }
     </script>
     
-    <link rel="stylesheet" href="stijl.css?v=9.15">
+    <link rel="stylesheet" href="stijl.css?v=9.16">
 </head>
 <body>
 
@@ -427,10 +427,10 @@
     </div>
 </div>
 
-<script src="foutlog.js?v=9.15"></script>
+<script src="foutlog.js?v=9.16"></script>
 <script>
 
-    const APP_VERSION = "9.15"; // HET ENIGE versienummer: titel en voettekst nemen dit over
+    const APP_VERSION = "9.16"; // HET ENIGE versienummer: titel en voettekst nemen dit over
     document.title = 'Padelschema - Rooster & Chat (V' + APP_VERSION + ')';
     (function () { const el = document.getElementById('appVersieLabel'); if (el) el.textContent = 'Padelschema V' + APP_VERSION; })();
     const VAPID_KEY = 'BBuJzbxybFwf4UN4SZQFBiHhYQqtEpvt8759qIRYfoCbG-hPotXxFka4sKjT2_zovS6UOqC2TeSh_Bm6C3qf0Eg';
@@ -4190,9 +4190,13 @@
         const slotClass = slotKey === 'dinsdag' ? 'slot-dinsdag' : 'slot-donderdag';
         let html = '';
         const alGetoond = new Set();
+        const standaardSpelers = slotStandaardSpelers(uniqueWeekKey, slotKey);
         Object.keys(verzoeken).forEach(naam => {
             const verzoek = verzoeken[naam];
-            // Iemand is ingevallen: een rustig regeltje in de kaart, dat ook na de wedstrijd blijft staan
+            // Iemand is ingevallen: een rustig regeltje in de kaart, dat ook na de wedstrijd blijft staan.
+            // Sinds 9.16 alleen voor een speler uit het standaardrooster: haakt een invaller zelf af en valt een ander
+            // voor hem in, dan geen regel "… voor <eerste invaller>" (de regel hieronder noemt de standaardspeler)
+            if (verzoek && verzoek.status === 'taken' && !standaardSpelers.includes(naam)) return;
             if (verzoek && verzoek.status === 'taken' && verzoek.takenBy && spelers.includes(verzoek.takenBy) && !spelers.includes(naam)) {
                 html += `<div class="inval-gedaan ${slotClass}">🔄 ${esc(verzoek.takenBy)} is ingevallen voor ${esc(naam)}</div>`;
                 alGetoond.add(naam);
@@ -4209,8 +4213,7 @@
 
         // Ook oudere of handmatig geregelde invallers: staat op de plek van een afgemelde standaardspeler iemand anders,
         // dan tonen we dezelfde regel (zonder dat daar een invalvraag voor is aangemaakt)
-        const standaard = slotStandaardSpelers(uniqueWeekKey, slotKey);
-        standaard.forEach((std, i) => {
+        standaardSpelers.forEach((std, i) => {
             const nu = spelers[i];
             if (!nu || nu === std || alGetoond.has(std)) return;
             if (spelers.includes(std)) return;
@@ -4622,9 +4625,9 @@
         document.getElementById('imageModal').style.display = 'none';
     }
 </script>
-<script src="offline.js?v=9.15"></script>
-<script src="uitgelicht.js?v=9.15"></script>
-<script src="tabbalk.js?v=9.15"></script>
+<script src="offline.js?v=9.16"></script>
+<script src="uitgelicht.js?v=9.16"></script>
+<script src="tabbalk.js?v=9.16"></script>
 
 </body>
 </html>
