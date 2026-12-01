@@ -2192,7 +2192,7 @@
             body.tb-aan #tabBalk {
                 left: 50%;
                 right: auto;
-                width: min(600px, 100%);
+                width: min(1360px, calc(100% - 56px)); /* even breed als de blokken (.container, body-rand 28px) */
                 transform: translateX(-50%);
                 border: 1px solid var(--card-border);
                 border-bottom: 0;
