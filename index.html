@@ -30,7 +30,7 @@
         }
     </script>
     
-    <link rel="stylesheet" href="stijl.css?v=9.18">
+    <link rel="stylesheet" href="stijl.css?v=9.19">
 </head>
 <body>
 
@@ -427,10 +427,10 @@
     </div>
 </div>
 
-<script src="foutlog.js?v=9.18"></script>
+<script src="foutlog.js?v=9.19"></script>
 <script>
 
-    const APP_VERSION = "9.18"; // HET ENIGE versienummer: titel en voettekst nemen dit over
+    const APP_VERSION = "9.19"; // HET ENIGE versienummer: titel en voettekst nemen dit over
     document.title = 'Padelschema - Rooster & Chat (V' + APP_VERSION + ')';
     (function () { const el = document.getElementById('appVersieLabel'); if (el) el.textContent = 'Padelschema V' + APP_VERSION; })();
     const VAPID_KEY = 'BBuJzbxybFwf4UN4SZQFBiHhYQqtEpvt8759qIRYfoCbG-hPotXxFka4sKjT2_zovS6UOqC2TeSh_Bm6C3qf0Eg';
@@ -2377,7 +2377,7 @@
             if (b && typeof b.dateTime === 'string' && b.dateTime.slice(0, 16) === moment && b.baan && !banen.includes(b.baan)) banen.push(b.baan);
         });
         if (!banen.length) return '';
-        return `<div class="baan-label">🎾 ${banen.map(esc).join(' · ')}</div>`;
+        return `<div class="baan-label"><img class="padel-icoon" src="icon-192.png" alt="">${banen.map(esc).join(' · ')}</div>`;
     }
 
     function getWeatherEmoji(code) {
@@ -4643,9 +4643,9 @@
         document.getElementById('imageModal').style.display = 'none';
     }
 </script>
-<script src="offline.js?v=9.18"></script>
-<script src="uitgelicht.js?v=9.18"></script>
-<script src="tabbalk.js?v=9.18"></script>
+<script src="offline.js?v=9.19"></script>
+<script src="uitgelicht.js?v=9.19"></script>
+<script src="tabbalk.js?v=9.19"></script>
 
 </body>
 </html>
