@@ -875,6 +875,21 @@
             font-size: calc(1.1rem * var(--s, 1));
         }
 
+        /* Sinds 9.18: geboekte baan in de wedstrijdkaart, op een eigen regel onder het weerbericht */
+        .baan-label {
+            align-self: center;
+            margin: 2px auto 0;
+            padding: 3px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-blue);
+            font-size: 0.85rem;
+            font-weight: 700;
+            white-space: nowrap;
+            width: fit-content;
+        }
+
         .match-sub-info {
             display: flex;
             align-items: center;
