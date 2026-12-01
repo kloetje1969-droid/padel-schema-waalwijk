@@ -1,14 +1,19 @@
-// Balk onderin (sinds 9.14, keuze van de eigenaar): alleen op telefoon en tablet (onder 1000 pixels).
+// Balk onderin (sinds 9.14 op telefoon en tablet, sinds 9.17 ook op breed scherm, keuze van de eigenaar).
 // Vijf knoppen: Afwezig, BBQ, Boeken, Stand en Chat. Een knop opent het bijbehorende blok als venster
-// over de pagina (boven de balk); sluiten met ✕ of nog een keer op dezelfde knop.
+// over de pagina (boven de balk; op breed scherm in het midden); sluiten met ✕, nog een keer op dezelfde knop,
+// of op breed scherm naast het venster klikken.
 // De blokken zelf (inhoud, id's, database) blijven ongewijzigd; dit bestand verandert alleen wat zichtbaar is.
-// Op breed scherm doet dit bestand niets: daar blijft de indeling met twee kolommen.
 
-const TB_SMAL = window.matchMedia('(max-width: 999px)');
+// Telefoon of tablet: daar verdwijnt de balk bij het typen en volgt het venster het toetsenbord
+const TB_SMAL = window.matchMedia('(max-width: 999px), (pointer: coarse)');
 let tbOpenPaneel = null; // id van het open blok, of null
 
 function tbIsSmal() {
     return TB_SMAL.matches;
+}
+
+function tbIsAan() {
+    return !!document.getElementById('tabBalk');
 }
 
 function tbPanelen() {
@@ -23,7 +28,7 @@ function tbBovensteKop(paneel) {
 }
 
 function tbOpen(id) {
-    if (!tbIsSmal()) return;
+    if (!tbIsAan()) return;
     if (tbOpenPaneel === id) { tbSluit(); return; }
     tbSluit(true);
     const paneel = document.getElementById(id);
@@ -117,12 +122,12 @@ function tbVensterMaat() {
         b.removeProperty('--tb-vh');
     }
     const balk = document.getElementById('tabBalk');
-    if (balk && tbIsSmal()) document.body.style.setProperty('--tb-onder', balk.offsetHeight + 'px');
+    if (balk && balk.offsetHeight) document.body.style.setProperty('--tb-onder', balk.offsetHeight + 'px');
 }
 
 function tbBreedteVeranderd() {
-    document.body.classList.toggle('tb-aan', tbIsSmal());
-    if (!tbIsSmal()) tbSluit(true);
+    document.body.classList.add('tb-aan');
+    if (!tbIsSmal()) document.body.classList.remove('tb-typen');
     tbVensterMaat();
 }
 
@@ -149,7 +154,7 @@ function tbStart() {
 
         if (paneel.id === 'chatCardSection') return;
         paneel.addEventListener('click', (e) => {
-            if (!tbIsSmal() || !paneel.classList.contains('tb-open')) return;
+            if (!paneel.classList.contains('tb-open')) return;
             if (e.target.closest('.tb-sluit')) return;
             const geklikt = e.target.closest('summary, .card-header');
             if (geklikt !== kop) return; // de blokken binnen Uitslagen en Stand klappen gewoon
@@ -158,11 +163,18 @@ function tbStart() {
         }, true);
     });
 
-    // De oude chatknop bovenaan (alleen nog op breed scherm verborgen aanwezig) opent op de telefoon het venster
-    const origScroll = window.scrollToChat;
+    // Breed scherm: een donkere achtergrond achter het venster; klik ernaast = sluiten
+    const achtergrond = document.createElement('div');
+    achtergrond.id = 'tbAchtergrond';
+    achtergrond.addEventListener('click', () => tbSluit());
+    document.body.appendChild(achtergrond);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && tbOpenPaneel && !document.querySelector('#bevestigModal[style*="flex"], #imageModal[style*="flex"]')) tbSluit();
+    });
+
+    // De oude chatknop bovenaan is verborgen; wie scrollToChat nog aanroept, krijgt het chatvenster
     window.scrollToChat = function () {
-        if (tbIsSmal()) { tbOpen('chatCardSection'); return; }
-        if (typeof origScroll === 'function') origScroll();
+        if (tbOpenPaneel !== 'chatCardSection') tbOpen('chatCardSection');
     };
 
     // Is de chat open, dan telt een nieuw bericht meteen als gelezen (zoals op breed scherm)

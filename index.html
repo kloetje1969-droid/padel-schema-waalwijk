@@ -30,7 +30,7 @@
         }
     </script>
     
-    <link rel="stylesheet" href="stijl.css?v=9.16">
+    <link rel="stylesheet" href="stijl.css?v=9.17">
 </head>
 <body>
 
@@ -427,10 +427,10 @@
     </div>
 </div>
 
-<script src="foutlog.js?v=9.16"></script>
+<script src="foutlog.js?v=9.17"></script>
 <script>
 
-    const APP_VERSION = "9.16"; // HET ENIGE versienummer: titel en voettekst nemen dit over
+    const APP_VERSION = "9.17"; // HET ENIGE versienummer: titel en voettekst nemen dit over
     document.title = 'Padelschema - Rooster & Chat (V' + APP_VERSION + ')';
     (function () { const el = document.getElementById('appVersieLabel'); if (el) el.textContent = 'Padelschema V' + APP_VERSION; })();
     const VAPID_KEY = 'BBuJzbxybFwf4UN4SZQFBiHhYQqtEpvt8759qIRYfoCbG-hPotXxFka4sKjT2_zovS6UOqC2TeSh_Bm6C3qf0Eg';
@@ -2409,8 +2409,9 @@
     }
 
     function updateAlertUI() {
-        // Op een breed scherm staat de chat altijd in beeld: dan telt een bericht meteen als gelezen
-        if (window.matchMedia('(min-width: 1000px)').matches && document.visibilityState === 'visible' && messages.length) {
+        // Op een breed scherm zonder de balk onderin (tabbalk.js niet geladen) staat de chat altijd in beeld:
+        // dan telt een bericht meteen als gelezen. Sinds 9.17 zit de chat ook op breed scherm achter de balk.
+        if (typeof tbStart !== 'function' && window.matchMedia('(min-width: 1000px)').matches && document.visibilityState === 'visible' && messages.length) {
             const laatste = messages[messages.length - 1].key;
             if (laatste !== lastSeenMessageKey) {
                 lastSeenMessageKey = laatste;
@@ -4625,9 +4626,9 @@
         document.getElementById('imageModal').style.display = 'none';
     }
 </script>
-<script src="offline.js?v=9.16"></script>
-<script src="uitgelicht.js?v=9.16"></script>
-<script src="tabbalk.js?v=9.16"></script>
+<script src="offline.js?v=9.17"></script>
+<script src="uitgelicht.js?v=9.17"></script>
+<script src="tabbalk.js?v=9.17"></script>
 
 </body>
 </html>
