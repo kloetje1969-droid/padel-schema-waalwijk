@@ -30,7 +30,7 @@
         }
     </script>
     
-    <link rel="stylesheet" href="stijl.css?v=9.17">
+    <link rel="stylesheet" href="stijl.css?v=9.18">
 </head>
 <body>
 
@@ -427,10 +427,10 @@
     </div>
 </div>
 
-<script src="foutlog.js?v=9.17"></script>
+<script src="foutlog.js?v=9.18"></script>
 <script>
 
-    const APP_VERSION = "9.17"; // HET ENIGE versienummer: titel en voettekst nemen dit over
+    const APP_VERSION = "9.18"; // HET ENIGE versienummer: titel en voettekst nemen dit over
     document.title = 'Padelschema - Rooster & Chat (V' + APP_VERSION + ')';
     (function () { const el = document.getElementById('appVersieLabel'); if (el) el.textContent = 'Padelschema V' + APP_VERSION; })();
     const VAPID_KEY = 'BBuJzbxybFwf4UN4SZQFBiHhYQqtEpvt8759qIRYfoCbG-hPotXxFka4sKjT2_zovS6UOqC2TeSh_Bm6C3qf0Eg';
@@ -2365,6 +2365,21 @@
             .catch(err => console.error("Kon weer niet ophalen:", err));
     }
 
+    // Sinds 9.18: de geboekte baan in de wedstrijdkaart (boeking met dezelfde datum en tijd als de wedstrijd)
+    function baanLabelHtml(datum, tijd) {
+        const y = datum.getFullYear();
+        const m = String(datum.getMonth() + 1).padStart(2, '0');
+        const d = String(datum.getDate()).padStart(2, '0');
+        const t = String(tijd || STANDAARD_TIJD).slice(0, 5).padStart(5, '0');
+        const moment = `${y}-${m}-${d}T${t}`;
+        const banen = [];
+        (baanBoekingenList || []).forEach(b => {
+            if (b && typeof b.dateTime === 'string' && b.dateTime.slice(0, 16) === moment && b.baan && !banen.includes(b.baan)) banen.push(b.baan);
+        });
+        if (!banen.length) return '';
+        return `<div class="baan-label">🎾 ${banen.map(esc).join(' · ')}</div>`;
+    }
+
     function getWeatherEmoji(code) {
         if (code === 0) return '<span class="weather-sun">☀</span>';
         if (code >= 1 && code <= 3) return "⛅";
@@ -3193,6 +3208,7 @@
                             ${dinsdagWeather}
                             ${diCancelled ? '<span class="afgelast-tag">(AFGELAST)</span>' : ''}
                         </div>
+                        ${diCancelled ? '' : baanLabelHtml(dinsdagDate, activeDinsdagTijd)}
 
                         <div class="match-actions-line">
                             <button class="btn-edit btn-wijzig" onclick="openModal('${uniqueWeekKey}', ${templateIndex}, 'dinsdag', ${currentWeekNum})">✏️ Wijzig speler/Aflassen</button>
@@ -3254,6 +3270,7 @@
                             ${donderdagWeather}
                             ${doCancelled ? '<span class="afgelast-tag">(AFGELAST)</span>' : ''}
                         </div>
+                        ${doCancelled ? '' : baanLabelHtml(donderdagDate, activeDonderdagTijd)}
 
                         <div class="match-actions-line">
                             <button class="btn-edit btn-wijzig" onclick="openModal('${uniqueWeekKey}', ${templateIndex}, 'donderdag', ${currentWeekNum})">✏️ Wijzig speler/Aflassen</button>
@@ -4626,9 +4643,9 @@
         document.getElementById('imageModal').style.display = 'none';
     }
 </script>
-<script src="offline.js?v=9.17"></script>
-<script src="uitgelicht.js?v=9.17"></script>
-<script src="tabbalk.js?v=9.17"></script>
+<script src="offline.js?v=9.18"></script>
+<script src="uitgelicht.js?v=9.18"></script>
+<script src="tabbalk.js?v=9.18"></script>
 
 </body>
 </html>
