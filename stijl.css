@@ -2040,147 +2040,187 @@
         .pin-oog.zichtbaar { color: var(--accent-blue); }
         .pin-oog.zichtbaar .pin-oog-streep { display: inline; }
 
-        /* ---------- Balk onderin (sinds 9.14): alleen telefoon en tablet, werking in tabbalk.js ---------- */
-        #tabBalk, .tb-sluit { display: none; }
+        /* ---------- Balk onderin (sinds 9.14 op telefoon, sinds 9.17 ook op breed scherm), werking in tabbalk.js ---------- */
+        #tabBalk, .tb-sluit, #tbAchtergrond { display: none; }
 
-        @media (max-width: 999px) {
-            #globalChatAlertBtn { display: none !important; }
+        body.tb-aan #globalChatAlertBtn { display: none !important; }
 
-            body.tb-aan { padding-bottom: calc(var(--tb-onder, 64px) + 14px); }
+        body.tb-aan { padding-bottom: calc(var(--tb-onder, 64px) + 14px); }
+
+        body.tb-aan #tabBalk {
+            display: flex;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 950;
+            gap: 2px;
+            padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+            background: var(--bg-color);
+            border-top: 1px solid var(--card-border);
+            box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
+        }
+        body.tb-aan.tb-typen #tabBalk { display: none; }
+
+        .tb-knop {
+            position: relative;
+            flex: 1 1 0;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 7px 0 6px;
+            background: none;
+            border: 0;
+            border-radius: 12px;
+            color: #94a3b8;
+            font-family: inherit;
+            font-size: clamp(0.68rem, 3.1vw, 0.82rem);
+            font-weight: 600;
+            line-height: 1.1;
+            white-space: nowrap;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tb-knop svg {
+            width: clamp(21px, 6.4vw, 26px);
+            height: clamp(21px, 6.4vw, 26px);
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.7;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .tb-knop span { max-width: 100%; overflow: hidden; text-overflow: clip; }
+        .tb-knop.actief { color: var(--accent-blue); background: rgba(56, 189, 248, 0.13); }
+
+        .tb-stip {
+            display: none;
+            position: absolute;
+            top: 5px;
+            left: calc(50% + 9px);
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+        .tb-getal {
+            display: none;
+            position: absolute;
+            top: 2px;
+            left: calc(50% + 6px);
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 9px;
+            background: #ef4444;
+            color: #fff;
+            font-size: 0.68rem;
+            font-weight: 700;
+            line-height: 18px;
+            text-align: center;
+            box-sizing: border-box;
+            animation: tbPulsRood 1.4s ease-in-out infinite; /* sinds 9.15: rood pulserend bij nieuwe berichten */
+        }
+        @keyframes tbPulsRood {
+            0%, 100% { opacity: 0.75; transform: scale(0.9); box-shadow: 0 0 0 rgba(239, 68, 68, 0); }
+            50% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 9px rgba(239, 68, 68, 0.9); }
+        }
+
+        /* De vijf blokken staan niet meer op de pagina, alleen nog als venster boven de balk */
+        body.tb-aan .tb-paneel:not(.tb-open) { display: none !important; }
+        body.tb-aan .tb-paneel.tb-open {
+            position: fixed;
+            left: 0;
+            right: 0;
+            top: var(--tb-top, 0px);
+            bottom: var(--tb-onder, 64px);
+            z-index: 940;
+            margin: 0;
+            width: auto;
+            max-width: none;
+            border-radius: 0;
+            border-left: 0;
+            border-right: 0;
+            padding-top: calc(14px + env(safe-area-inset-top, 0px));
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+        body.tb-aan.tb-typen .tb-paneel.tb-open {
+            bottom: auto;
+            height: var(--tb-vh, 100%);
+        }
+        body.tb-paneel-open { overflow: hidden; }
+
+        .tb-open > details > summary .collapse-arrow,
+        .tb-open > .card-header > .collapse-arrow { display: none; }
+        .tb-open > details > summary,
+        .tb-open > .card-header { justify-content: flex-start; }
+        .tb-open > details > summary > .section-title,
+        .tb-open > .card-header > .section-title { margin-right: auto; }
+
+        body.tb-aan .tb-open .tb-sluit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            width: 38px;
+            height: 38px;
+            margin-left: 8px;
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+            background: var(--bg-color);
+            color: var(--text-main);
+            font-size: 1.05rem;
+            cursor: pointer;
+        }
+        /* Binnen Uitslagen en Stand alleen de bovenste kop een ✕ */
+        .us-blok .tb-sluit { display: none !important; }
+
+        /* Chat als venster: berichten vullen de ruimte, het typveld staat onderaan */
+        body.tb-aan #chatCardSection.tb-open { display: flex; flex-direction: column; }
+        body.tb-aan #chatCardSection.tb-open #chatWindow { flex: 1 1 auto; height: auto; min-height: 120px; }
+
+        /* Breed scherm (sinds 9.17, keuze van de eigenaar): één kolom met het schema, de balk in het midden onderin
+           en de blokken als venster in het midden, met een donkere achtergrond (klik ernaast = sluiten) */
+        @media (min-width: 1000px) {
+            body.tb-aan .kolommen { grid-template-columns: minmax(0, 1fr); }
+            body.tb-aan .kolom-zij { display: contents; }
 
             body.tb-aan #tabBalk {
-                display: flex;
-                position: fixed;
-                left: 0;
-                right: 0;
-                bottom: 0;
-                z-index: 950;
-                gap: 2px;
-                padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-                background: var(--bg-color);
-                border-top: 1px solid var(--card-border);
-                box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
-            }
-            body.tb-aan.tb-typen #tabBalk { display: none; }
-
-            .tb-knop {
-                position: relative;
-                flex: 1 1 0;
-                min-width: 0;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                gap: 3px;
-                padding: 7px 0 6px;
-                background: none;
-                border: 0;
-                border-radius: 12px;
-                color: #94a3b8;
-                font-family: inherit;
-                font-size: clamp(0.68rem, 3.1vw, 0.82rem);
-                font-weight: 600;
-                line-height: 1.1;
-                white-space: nowrap;
-                cursor: pointer;
-                -webkit-tap-highlight-color: transparent;
-            }
-            .tb-knop svg {
-                width: clamp(21px, 6.4vw, 26px);
-                height: clamp(21px, 6.4vw, 26px);
-                fill: none;
-                stroke: currentColor;
-                stroke-width: 1.7;
-                stroke-linecap: round;
-                stroke-linejoin: round;
-            }
-            .tb-knop span { max-width: 100%; overflow: hidden; text-overflow: clip; }
-            .tb-knop.actief { color: var(--accent-blue); background: rgba(56, 189, 248, 0.13); }
-
-            .tb-stip {
-                display: none;
-                position: absolute;
-                top: 5px;
-                left: calc(50% + 9px);
-                width: 9px;
-                height: 9px;
-                border-radius: 50%;
-            }
-            .tb-getal {
-                display: none;
-                position: absolute;
-                top: 2px;
-                left: calc(50% + 6px);
-                min-width: 18px;
-                height: 18px;
-                padding: 0 5px;
-                border-radius: 9px;
-                background: #ef4444;
-                color: #fff;
-                font-size: 0.68rem;
-                font-weight: 700;
-                line-height: 18px;
-                text-align: center;
-                box-sizing: border-box;
-                animation: tbPulsRood 1.4s ease-in-out infinite; /* sinds 9.15: rood pulserend bij nieuwe berichten */
-            }
-            @keyframes tbPulsRood {
-                0%, 100% { opacity: 0.75; transform: scale(0.9); box-shadow: 0 0 0 rgba(239, 68, 68, 0); }
-                50% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 9px rgba(239, 68, 68, 0.9); }
-            }
-
-            /* De vijf blokken staan niet meer op de pagina, alleen nog als venster boven de balk */
-            body.tb-aan .tb-paneel:not(.tb-open) { display: none !important; }
-            body.tb-aan .tb-paneel.tb-open {
-                position: fixed;
-                left: 0;
-                right: 0;
-                top: var(--tb-top, 0px);
-                bottom: var(--tb-onder, 64px);
-                z-index: 940;
-                margin: 0;
-                width: auto;
-                max-width: none;
-                border-radius: 0;
-                border-left: 0;
-                border-right: 0;
-                padding-top: calc(14px + env(safe-area-inset-top, 0px));
-                overflow-y: auto;
-                overscroll-behavior: contain;
-                -webkit-overflow-scrolling: touch;
-            }
-            body.tb-aan.tb-typen .tb-paneel.tb-open {
-                bottom: auto;
-                height: var(--tb-vh, 100%);
-            }
-            body.tb-paneel-open { overflow: hidden; }
-
-            .tb-open > details > summary .collapse-arrow,
-            .tb-open > .card-header > .collapse-arrow { display: none; }
-            .tb-open > details > summary,
-            .tb-open > .card-header { justify-content: flex-start; }
-            .tb-open > details > summary > .section-title,
-            .tb-open > .card-header > .section-title { margin-right: auto; }
-
-            body.tb-aan .tb-open .tb-sluit {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                flex: 0 0 auto;
-                width: 38px;
-                height: 38px;
-                margin-left: 8px;
-                border-radius: 10px;
+                left: 50%;
+                right: auto;
+                width: min(600px, 100%);
+                transform: translateX(-50%);
                 border: 1px solid var(--card-border);
-                background: var(--bg-color);
-                color: var(--text-main);
-                font-size: 1.05rem;
-                cursor: pointer;
+                border-bottom: 0;
+                border-radius: 16px 16px 0 0;
             }
-            /* Binnen Uitslagen en Stand alleen de bovenste kop een ✕ */
-            .us-blok .tb-sluit { display: none !important; }
+            .tb-knop { font-size: 0.82rem; }
+            .tb-knop svg { width: 26px; height: 26px; }
+            @media (hover: hover) {
+                .tb-knop:not(.actief):hover { color: var(--text-main); background: rgba(148, 163, 184, 0.1); }
+            }
 
-            /* Chat als venster: berichten vullen de ruimte, het typveld staat onderaan */
-            body.tb-aan #chatCardSection.tb-open { display: flex; flex-direction: column; }
-            body.tb-aan #chatCardSection.tb-open #chatWindow { flex: 1 1 auto; height: auto; min-height: 120px; }
+            body.tb-aan .tb-paneel.tb-open {
+                left: 50%;
+                right: auto;
+                top: 24px;
+                bottom: calc(var(--tb-onder, 64px) + 16px);
+                width: min(720px, calc(100vw - 48px));
+                transform: translateX(-50%);
+                border: 1px solid var(--card-border);
+                border-radius: 16px;
+                padding-top: 16px;
+                box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+            }
+            body.tb-paneel-open #tbAchtergrond {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 930;
+                background: rgba(5, 8, 15, 0.6);
+            }
         }
