@@ -56,7 +56,7 @@ Een webapp (PWA) met rooster, uitslagen, KingKong-klassement, chat, baanboekinge
 
   | Nr | Bestand | Hoe vaak | Wat |
   |---|---|---|---|
-  | 1 | `api/match-reminder.js` | elke 10 min | herinnering 1 uur voor de wedstrijd |
+  | 1 | `api/match-reminder.js` | elke 10 min | herinnering 1 uur voor de wedstrijd (titel "⏰ Padel Reminder"; tot 3 december 2026 "🏓", een pingpongbatje, keuze van de eigenaar) |
   | 2 | `api/cron-weather.js` | elke 10 min | regenwaarschuwing 30 min voor aanvang (≥ 60% en ≥ 1 mm) |
   | 3 | `api/result-reminder.js` | elke 10 min | "Uitslag invullen" 2 uur na aanvang |
   | 4 | `api/kingkong-winnaar.js` | elke 30 min | podium bekendmaken |
