@@ -121,7 +121,8 @@ export default async function handler(req, res) {
           const result = await sendToTokens(tokens, {
             title: '📝 Uitslag invullen',
             body: `De padelwedstrijd ${wanneer} (${match.timeString} uur) is afgelopen. Vul je de uitslag in?`,
-            tag: `padel-uitslag-${matchId}`
+            tag: `padel-uitslag-${matchId}`,
+            open: `wedstrijd:${matchId}`
           });
           // Zichtbaar in Vercel bij Logs (sinds 12 november 2026)
           console.log('UITSLAG-HERINNERING', JSON.stringify({ wedstrijd: matchId, ontvangers, gelukt: result.successCount, fouten: result.errorCodes || [] }));

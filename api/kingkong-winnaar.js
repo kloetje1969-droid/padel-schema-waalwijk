@@ -142,9 +142,10 @@ async function verwerkCycli(nowMs) {
         } else {
           const body = tekst.length > MAX_PUSH_TEKENS ? tekst.slice(0, MAX_PUSH_TEKENS - 3) + '...' : tekst;
           const result = await sendToTokens(tokens, {
-            title: '🔔 Padel update',
+            title: '🔔 Padelschema',
             body,
-            tag: berichtKey || `kingkong-${cyclusIdx}`
+            tag: berichtKey || `kingkong-${cyclusIdx}`,
+            open: 'chat'
           });
           status.push = { gelukt: result.successCount, mislukt: result.failureCount };
         }

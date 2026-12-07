@@ -69,6 +69,10 @@ self.addEventListener('push', (event) => {
     badge: BADGE,
     data: { url: '/' }
   };
+  // Sinds 9.20: tikken opent de chat ('chat') of een wedstrijd ('wedstrijd:2026_w49_dinsdag'); andere meldingen de beginpagina
+  if (typeof d.open === 'string' && /^(chat|wedstrijd:\d{4}_w\d{1,2}_(dinsdag|donderdag))$/.test(d.open)) {
+    options.data = { url: '/?open=' + encodeURIComponent(d.open), open: d.open };
+  }
   if (d.tag) options.tag = d.tag;
 
   event.waitUntil(self.registration.showNotification(title, options));
@@ -80,8 +84,12 @@ self.addEventListener('notificationclick', (event) => {
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      const open = event.notification.data && event.notification.data.open;
       for (const client of windowClients) {
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) return client.focus();
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          if (open) client.postMessage({ padelOpen: open }); // de open app springt naar de chat of de wedstrijd
+          return client.focus();
+        }
       }
       return self.clients.openWindow(target);
     })

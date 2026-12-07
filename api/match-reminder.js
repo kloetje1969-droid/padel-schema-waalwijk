@@ -88,7 +88,7 @@ export default async function handler(req, res) {
         }
 
         const result = await sendToTokens(tokens, {
-          title: '⏰ Padel Reminder',
+          title: '⏰ Tijd om je racket te pakken!',
           body: `Over een uur (${match.timeString} uur) staat je padelwedstrijd gepland!`,
           tag: `padel-reminder-${nl.dateKey}-${match.slot}`
         });

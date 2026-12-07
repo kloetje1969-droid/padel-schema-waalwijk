@@ -16,7 +16,25 @@ const PRECIPITATION_THRESHOLD = 1.0; // neerslag in mm (1,0 of meer)
 const CHECK_BEFORE_START_MIN = 30;   // weercheck 30 minuten voor aanvang
 const WINDOW_MIN = 30;               // de check mag maximaal 30 minuten na het doeltijdstip draaien
 
-async function getRainForecast(dateKey, targetHour) {
+// Sinds 9.20: het weer TIJDENS de wedstrijd (1 uur vanaf de begintijd), net als in de app (getWeatherObject in index.html).
+// Open-Meteo geeft per heel uur T de neerslag van T-1:00 tot T. Elk uur telt mee naar het deel dat in de speeltijd valt.
+const SPEELDUUR_MIN = 60;
+
+function weerSlotUren(dateKey, hour, minute) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const start = hour * 60 + minute;
+  const eind = start + SPEELDUUR_MIN;
+  const uren = [];
+  for (let t = Math.floor(start / 60) * 60 + 60; t - 60 < eind; t += 60) {
+    const overlap = Math.min(eind, t) - Math.max(start, t - 60);
+    if (overlap <= 0) continue;
+    const key = new Date(Date.UTC(y, m - 1, d, 0, t)).toISOString().slice(0, 13) + ':00';
+    uren.push({ key, gewicht: overlap / 60 });
+  }
+  return uren;
+}
+
+async function getRainForecast(dateKey, hour, minute) {
   const url = new URL('https://api.open-meteo.com/v1/forecast');
   url.searchParams.set('latitude', '51.682');
   url.searchParams.set('longitude', '5.070');
@@ -30,14 +48,19 @@ async function getRainForecast(dateKey, targetHour) {
   const weather = await response.json();
   const hourly = weather.hourly;
 
-  const targetTime = `${dateKey}T${pad2(targetHour)}:00`;
-  const index = hourly.time.indexOf(targetTime);
-  if (index === -1) throw new Error(`Geen weersverwachting gevonden voor ${targetTime}`);
+  let probability = 0;
+  let precipitation = 0;
+  let gevonden = 0;
+  for (const { key, gewicht } of weerSlotUren(dateKey, hour, minute)) {
+    const index = hourly.time.indexOf(key);
+    if (index === -1) continue;
+    gevonden++;
+    probability = Math.max(probability, Number(hourly.precipitation_probability[index] ?? 0));
+    precipitation += gewicht * Number(hourly.precipitation?.[index] ?? 0);
+  }
+  if (!gevonden) throw new Error(`Geen weersverwachting gevonden voor ${dateKey} ${pad2(hour)}:${pad2(minute)}`);
 
-  return {
-    probability: Number(hourly.precipitation_probability[index] ?? 0),
-    precipitation: Number(hourly.precipitation?.[index] ?? 0)
-  };
+  return { probability, precipitation: Math.round(precipitation * 10) / 10 };
 }
 
 // Robert kan alle pushmeldingen uitzetten (knop in de app)
@@ -92,7 +115,7 @@ export default async function handler(req, res) {
         continue;
       }
 
-      const forecast = await getRainForecast(nl.dateKey, match.hour);
+      const forecast = await getRainForecast(nl.dateKey, match.hour, match.minute);
       if (forecast.probability < RAIN_THRESHOLD || forecast.precipitation < PRECIPITATION_THRESHOLD) {
         results.push({ ...info, status: 'Geen weerpush nodig (onder drempel)', ...forecast });
         continue;
