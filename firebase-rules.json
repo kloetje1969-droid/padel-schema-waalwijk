@@ -3,22 +3,31 @@
     ".read": false,
     ".write": false,
     "padelData": {
-      ".read": "auth != null && auth.token.lid === true",
+      ".read": "auth != null && auth.token.robert === true",
       "tokens": {
-        ".write": "auth != null && auth.token.lid === true",
         "$user": {
+          ".validate": "($user === 'Marcel' || $user === 'Mark' || $user === 'Ronald' || $user === 'Sander' || $user === 'Dennis' || $user === 'Robert')",
           "$token": {
-            ".validate": "newData.hasChild('createdAtFormatted') || newData.hasChild('createdAt')"
+            ".write": "auth != null && auth.token.lid === true",
+            ".validate": "$token.length >= 20 && $token.length <= 400 && newData.hasChild('createdAtFormatted')",
+            "createdAtFormatted": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       },
       "cyclusWinnaars": {
+        ".read": "auth != null && auth.token.lid === true",
         "$cyclusIdx": {
           ".write": "auth != null && ((auth.token.lid === true && !data.child('winner').exists()) || auth.token.robert === true)",
           ".validate": "$cyclusIdx.matches(/^[0-9]{1,3}$/)"
         }
       },
       "scheduleOverrides": {
+        ".read": "auth != null && auth.token.lid === true",
         ".write": "auth != null && auth.token.lid === true",
         "$week": {
           ".validate": "$week.matches(/^[0-9]{4}_w[0-9]{1,2}$/)",
@@ -56,6 +65,7 @@
         }
       },
       "matchResults": {
+        ".read": "auth != null && auth.token.lid === true",
         ".write": "auth != null && auth.token.lid === true",
         "$matchId": {
           ".validate": "$matchId.matches(/^[0-9]{4}_w[0-9]{1,2}_(dinsdag|donderdag)$/) && newData.hasChild('players')",
@@ -68,6 +78,7 @@
         }
       },
       "messages": {
+        ".read": "auth != null && auth.token.lid === true",
         ".write": "auth != null && auth.token.robert === true",
         "$key": {
           ".write": "auth != null && auth.token.lid === true",
@@ -102,12 +113,14 @@
         }
       },
       "settings": {
+        ".read": "auth != null && auth.token.lid === true",
         ".write": "auth != null && auth.token.robert === true",
         "bbqBorrelMaand": {
           ".validate": "newData.isString() && newData.val().matches(/^20[0-9]{2}-(0[1-9]|1[0-2])$/)"
         }
       },
       "bbqBorrel": {
+        ".read": "auth != null && auth.token.lid === true",
         "antwoorden": {
           "$naam": {
             ".write": "auth != null && auth.token.lid === true",
@@ -130,18 +143,62 @@
         }
       },
       "lastSeen": {
-        ".write": "auth != null && auth.token.lid === true"
+        ".read": "auth != null && auth.token.lid === true",
+        ".write": "auth != null && auth.token.lid === true",
+        "$naam": {
+          ".validate": "($naam === 'Marcel' || $naam === 'Mark' || $naam === 'Ronald' || $naam === 'Sander' || $naam === 'Dennis' || $naam === 'Robert') && newData.isNumber()"
+        }
       },
       "presence": {
-        ".write": "auth != null && auth.token.lid === true"
+        ".read": "auth != null && auth.token.lid === true",
+        ".write": "auth != null && auth.token.lid === true",
+        "$sessie": {
+          ".validate": "$sessie.length <= 80 && newData.hasChildren(['name', 'timestamp'])",
+          "name": {
+            ".validate": "newData.isString() && (newData.val() === 'Marcel' || newData.val() === 'Mark' || newData.val() === 'Ronald' || newData.val() === 'Sander' || newData.val() === 'Dennis' || newData.val() === 'Robert')"
+          },
+          "timestamp": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       },
       "absence": {
-        ".write": "auth != null && auth.token.lid === true"
+        ".read": "auth != null && auth.token.lid === true",
+        ".write": "auth != null && auth.token.lid === true",
+        "$speler": {
+          ".validate": "$speler.length >= 1 && $speler.length <= 30",
+          "$wedstrijd": {
+            ".validate": "$wedstrijd.matches(/^20[0-9]{2}_w[0-9]{1,2}_(dinsdag|donderdag)$/) && newData.isBoolean()"
+          }
+        }
       },
       "baanBoekingenList": {
-        ".write": "auth != null && auth.token.lid === true"
+        ".read": "auth != null && auth.token.lid === true",
+        ".write": "auth != null && auth.token.lid === true",
+        "$id": {
+          ".validate": "newData.hasChildren(['player', 'baan', 'dateTime'])",
+          "player": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+          },
+          "baan": {
+            ".validate": "newData.isString() && newData.val().matches(/^Baan [0-9]{1,2}$/)"
+          },
+          "dateTime": {
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          },
+          "timestamp": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       },
       "invallers": {
+        ".read": "auth != null && auth.token.lid === true",
         ".write": "auth != null && auth.token.lid === true",
         "$matchKey": {
           "$speler": {
@@ -202,12 +259,14 @@
         }
       },
       "fotos": {
+        ".read": "auth != null && auth.token.lid === true",
         ".write": "auth != null && auth.token.robert === true",
         "$naam": {
           ".validate": "($naam === 'Marcel' || $naam === 'Mark' || $naam === 'Ronald' || $naam === 'Sander' || $naam === 'Dennis' || $naam === 'Robert') && newData.isString() && newData.val().length <= 20000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)"
         }
       },
       "gezien": {
+        ".read": "auth != null && auth.token.lid === true",
         "$match": {
           ".write": "auth != null && auth.token.lid === true",
           ".validate": "$match.matches(/^20[0-9]{2}_w[0-9]{1,2}_(dinsdag|donderdag)$/)",
@@ -219,7 +278,7 @@
     },
     "onlineSessies": {
       "$sessie": {
-        ".write": "auth != null && auth.token.lid === true",
+        ".write": "auth != null && auth.token.lid === true && newData.exists() && (!data.exists() || (newData.child('naam').val() === data.child('naam').val() && newData.child('sinds').val() === data.child('sinds').val()))",
         ".validate": "newData.hasChildren(['naam', 'sinds', 'laatst'])",
         "naam": {
           ".validate": "newData.isString() && (newData.val() === 'Marcel' || newData.val() === 'Mark' || newData.val() === 'Ronald' || newData.val() === 'Sander' || newData.val() === 'Dennis')"
