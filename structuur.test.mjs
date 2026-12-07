@@ -136,7 +136,21 @@ test('databaseregels: niets staat open voor iedereen', () => {
   for (const r of alleRegels(regels)) {
     if (r.pad.endsWith('/.read') || r.pad.endsWith('/.write')) assert.notEqual(r.waarde, true, `${r.pad} staat open`);
   }
-  assert.match(regels.padelData['.read'], /auth\.token\.lid === true/);
+  // Sinds december 2026: heel padelData lezen mag alleen Robert (back-up downloaden); leden lezen per onderdeel,
+  // zodat de push-tokens van anderen niet te zien zijn. Elk onderdeel dat de app leest, moet een leesregel hebben.
+  assert.match(regels.padelData['.read'], /auth\.token\.robert === true/);
+  assert.doesNotMatch(regels.padelData['.read'], /auth\.token\.lid/);
+  assert.equal(regels.padelData.tokens['.read'], undefined, 'leden mogen de push-tokens niet lezen');
+  const appCode = [html, ...eigenScripts(html).map(({ bestand }) => lees(bestand))].join('\n');
+  const gelezen = new Set();
+  for (const m of appCode.matchAll(/['`]padelData\/([A-Za-z]+)[^'`]*['`]\)(?:\.limitToLast\([^)]*\))?\.(?:on|once|transaction)\(/g)) gelezen.add(m[1]);
+  for (const m of appCode.matchAll(/:\s*'padelData\/([A-Za-z]+)[^']*'/g)) gelezen.add(m[1]);
+  gelezen.delete('foutlog'); // alleen Robert leest de foutenlog
+  assert.ok(gelezen.size >= 10, 'te weinig leesplekken gevonden');
+  for (const k of gelezen) {
+    assert.ok(regels.padelData[k], `padelData/${k} wordt gelezen maar staat niet in de regels`);
+    assert.match(String(regels.padelData[k]['.read']), /auth\.token\.lid === true/, `padelData/${k} wordt gelezen maar leden mogen het niet lezen`);
+  }
 });
 
 test('databaseregels: schrijven vraagt een lidmaatschap en instellingen alleen Robert', () => {
