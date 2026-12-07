@@ -77,7 +77,7 @@ export default async function handler(req, res) {
     
     if (isSystem) {
       // Zuivere systeemmelding of uitslag ZONDER weertekst
-      title = '🔔 Padel update';
+      title = '🔔 Padelschema';
       text = String(m.text || 'Er is iets gewijzigd in de app.');
     } else {
       // Normaal chatbericht
@@ -106,7 +106,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ status: 'Geen tokens gevonden om te notificeren.' });
     }
 
-    const result = await sendToTokens(tokens, { title, body: text, tag: key });
+    const result = await sendToTokens(tokens, { title, body: text, tag: key, open: 'chat' });
 
     console.log('NOTIFY resultaat', JSON.stringify({
       soort: isSystem ? 'systeem' : 'chat',

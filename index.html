@@ -30,7 +30,7 @@
         }
     </script>
     
-    <link rel="stylesheet" href="stijl.css?v=9.19">
+    <link rel="stylesheet" href="stijl.css?v=9.20">
 </head>
 <body>
 
@@ -427,10 +427,10 @@
     </div>
 </div>
 
-<script src="foutlog.js?v=9.19"></script>
+<script src="foutlog.js?v=9.20"></script>
 <script>
 
-    const APP_VERSION = "9.19"; // HET ENIGE versienummer: titel en voettekst nemen dit over
+    const APP_VERSION = "9.20"; // HET ENIGE versienummer: titel en voettekst nemen dit over
     document.title = 'Padelschema - Rooster & Chat (V' + APP_VERSION + ')';
     (function () { const el = document.getElementById('appVersieLabel'); if (el) el.textContent = 'Padelschema V' + APP_VERSION; })();
     const VAPID_KEY = 'BBuJzbxybFwf4UN4SZQFBiHhYQqtEpvt8759qIRYfoCbG-hPotXxFka4sKjT2_zovS6UOqC2TeSh_Bm6C3qf0Eg';
@@ -2365,16 +2365,22 @@
             .catch(err => console.error("Kon weer niet ophalen:", err));
     }
 
-    // Sinds 9.18: de geboekte baan in de wedstrijdkaart (boeking met dezelfde datum en tijd als de wedstrijd)
+    // Sinds 9.18: de geboekte baan in de wedstrijdkaart (sinds 9.20: dezelfde dag, hoogstens een uur verschil)
     function baanLabelHtml(datum, tijd) {
         const y = datum.getFullYear();
         const m = String(datum.getMonth() + 1).padStart(2, '0');
         const d = String(datum.getDate()).padStart(2, '0');
         const t = String(tijd || STANDAARD_TIJD).slice(0, 5).padStart(5, '0');
-        const moment = `${y}-${m}-${d}T${t}`;
+        const dag = `${y}-${m}-${d}`;
+        const naarMin = (hhmm) => { const [h, mi] = hhmm.split(':').map(Number); return h * 60 + mi; };
+        const wedstrijdMin = naarMin(t);
         const banen = [];
+        // Sinds 9.20: dezelfde dag en hoogstens een uur voor of na de begintijd (een boeking om 18:00 hoort bij 18:30)
         (baanBoekingenList || []).forEach(b => {
-            if (b && typeof b.dateTime === 'string' && b.dateTime.slice(0, 16) === moment && b.baan && !banen.includes(b.baan)) banen.push(b.baan);
+            if (!b || typeof b.dateTime !== 'string' || !b.baan || b.dateTime.slice(0, 10) !== dag) return;
+            const bt = b.dateTime.slice(11, 16);
+            if (!/^\d{2}:\d{2}$/.test(bt) || Math.abs(naarMin(bt) - wedstrijdMin) > 60) return;
+            if (!banen.includes(b.baan)) banen.push(b.baan);
         });
         if (!banen.length) return '';
         return `<div class="baan-label"><img class="padel-icoon" src="icon-192.png" alt="">${banen.map(esc).join(' · ')}</div>`;
@@ -2405,14 +2411,33 @@
         return 12;
     }
 
+    // Sinds 9.20: het weer TIJDENS de wedstrijd (1 uur vanaf de begintijd), net als de regenmelding (api/cron-weather.js).
+    // Open-Meteo geeft per heel uur T de neerslag van T-1:00 tot T: regen = gewogen som van de uren in de speeltijd,
+    // regenkans = de hoogste daarvan, temperatuur/wind/icoon = het hele uur het dichtst bij het midden van de wedstrijd.
+    const WEER_SPEELDUUR_MIN = 60;
     function getWeatherObject(dateObj, tijdStr) {
-        const y = dateObj.getFullYear();
-        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const d = String(dateObj.getDate()).padStart(2, '0');
-        let uur = parseInt(String(tijdStr || '18:30').split(':')[0], 10);
-        if (isNaN(uur) || uur < 0 || uur > 23) uur = 18;
-        const key = `${y}-${m}-${d}T${String(uur).padStart(2, '0')}:00`;
-        return weatherCache[key] || null;
+        const delen = String(tijdStr || '18:30').split(':').map(n => parseInt(n, 10));
+        let uur = delen[0], min = delen[1] || 0;
+        if (isNaN(uur) || uur < 0 || uur > 23) { uur = 18; min = 30; }
+        if (isNaN(min) || min < 0 || min > 59) min = 0;
+        const sleutel = (minuten) => {
+            const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 0, minuten);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:00`;
+        };
+        const start = uur * 60 + min, eind = start + WEER_SPEELDUUR_MIN;
+        const midden = weatherCache[sleutel(Math.round((start + eind) / 2 / 60) * 60)];
+        if (!midden) return null;
+        let regen = 0, kans = 0, gevonden = 0;
+        for (let t = Math.floor(start / 60) * 60 + 60; t - 60 < eind; t += 60) {
+            const overlap = Math.min(eind, t) - Math.max(start, t - 60);
+            const w = weatherCache[sleutel(t)];
+            if (overlap <= 0 || !w) continue;
+            gevonden++;
+            regen += (overlap / 60) * (Number(w.rain) || 0);
+            kans = Math.max(kans, Number(w.rainProbability) || 0);
+        }
+        if (!gevonden) return midden;
+        return { ...midden, rain: Math.round(regen * 10) / 10, rainProbability: kans };
     }
 
     function formatWeatherBadge(w) {
@@ -4643,9 +4668,9 @@
         document.getElementById('imageModal').style.display = 'none';
     }
 </script>
-<script src="offline.js?v=9.19"></script>
-<script src="uitgelicht.js?v=9.19"></script>
-<script src="tabbalk.js?v=9.19"></script>
+<script src="offline.js?v=9.20"></script>
+<script src="uitgelicht.js?v=9.20"></script>
+<script src="tabbalk.js?v=9.20"></script>
 
 </body>
 </html>

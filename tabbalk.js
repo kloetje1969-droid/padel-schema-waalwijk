@@ -227,4 +227,56 @@ function tbStart() {
     tbBreedteVeranderd();
 }
 
+// Sinds 9.20: tikken op een pushmelding opent de chat of de juiste wedstrijdkaart.
+// De servicemedewerker geeft dat mee als ?open=... (app was dicht) of als bericht (app stond open).
+let tbOpenVerzoek = null;
+
+function tbVerwerkOpen(open, poging) {
+    if (typeof open !== 'string') return;
+    poging = poging || 0;
+    const pin = document.getElementById('pinOverlay');
+    const nogNietKlaar = pin && getComputedStyle(pin).display !== 'none';
+    if (open === 'chat') {
+        if (nogNietKlaar) return tbOpnieuw(open, poging);
+        if (tbOpenPaneel !== 'chatCardSection') tbOpen('chatCardSection');
+        return;
+    }
+    const m = /^wedstrijd:(\d{4}_w\d{1,2}_(dinsdag|donderdag))$/.exec(open);
+    if (!m) return;
+    const veld = document.getElementById('t1s1_' + m[1]);
+    const kaart = veld && veld.closest('.match-row-wrapper');
+    if (nogNietKlaar || !kaart) return tbOpnieuw(open, poging);
+    if (tbOpenPaneel) tbSluit(true);
+    kaart.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    kaart.classList.remove('tb-flits');
+    void kaart.offsetWidth;
+    kaart.classList.add('tb-flits');
+    setTimeout(() => kaart.classList.remove('tb-flits'), 3000);
+}
+
+// Nog niet ingelogd of nog niet getekend: tot 30 seconden opnieuw proberen
+function tbOpnieuw(open, poging) {
+    if (poging >= 60) return;
+    clearTimeout(tbOpenVerzoek);
+    tbOpenVerzoek = setTimeout(() => tbVerwerkOpen(open, poging + 1), 500);
+}
+
+function tbStartOpenen() {
+    try {
+        const url = new URL(location.href);
+        const open = url.searchParams.get('open');
+        if (open) {
+            url.searchParams.delete('open');
+            history.replaceState(null, '', url.pathname + url.search + url.hash);
+            tbVerwerkOpen(open);
+        }
+    } catch (e) {}
+    if (navigator.serviceWorker) {
+        navigator.serviceWorker.addEventListener('message', (e) => {
+            if (e.data && typeof e.data.padelOpen === 'string') tbVerwerkOpen(e.data.padelOpen);
+        });
+    }
+}
+
 tbStart();
+tbStartOpenen();
