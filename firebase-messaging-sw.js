@@ -78,17 +78,28 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+const OPEN_BRIEFJE_CACHE = 'padel-open';
+const OPEN_BRIEFJE = '/__padel-open';
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
 
+  const open = event.notification.data && event.notification.data.open;
+  // Sinds 9.21: eerst een briefje in de cache 'padel-open' ({ open, t }). Android laat de app vaak slapen en laadt hem
+  // bij het wakker worden opnieuw; dan raakt het bericht hieronder kwijt, maar de app leest bij het openen dit briefje.
+  const briefje = open
+    ? caches.open(OPEN_BRIEFJE_CACHE)
+        .then(c => c.put(OPEN_BRIEFJE, new Response(JSON.stringify({ open, t: Date.now() }), { headers: { 'Content-Type': 'application/json' } })))
+        .catch(() => {})
+    : Promise.resolve();
+
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      const open = event.notification.data && event.notification.data.open;
+    briefje.then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true })).then((windowClients) => {
       for (const client of windowClients) {
         if (client.url.startsWith(self.location.origin) && 'focus' in client) {
           if (open) client.postMessage({ padelOpen: open }); // de open app springt naar de chat of de wedstrijd
-          return client.focus();
+          return client.focus().catch(() => self.clients.openWindow(target));
         }
       }
       return self.clients.openWindow(target);

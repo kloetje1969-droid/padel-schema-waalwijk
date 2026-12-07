@@ -273,9 +273,26 @@ function tbStartOpenen() {
     } catch (e) {}
     if (navigator.serviceWorker) {
         navigator.serviceWorker.addEventListener('message', (e) => {
-            if (e.data && typeof e.data.padelOpen === 'string') tbVerwerkOpen(e.data.padelOpen);
+            if (e.data && typeof e.data.padelOpen === 'string') { tbVerwerkOpen(e.data.padelOpen); tbLeesBriefje(); }
         });
     }
+    tbLeesBriefje();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tbLeesBriefje(); });
+    window.addEventListener('pageshow', tbLeesBriefje);
+}
+
+// Sinds 9.21: het briefje dat de servicemedewerker bij het tikken in de cache 'padel-open' legt (zie firebase-messaging-sw.js).
+// Hoogstens 2 minuten oud; na lezen weggegooid, zodat het maar één keer werkt.
+async function tbLeesBriefje() {
+    try {
+        if (!window.caches) return;
+        const cache = await caches.open('padel-open');
+        const antwoord = await cache.match('/__padel-open');
+        if (!antwoord) return;
+        await cache.delete('/__padel-open');
+        const b = await antwoord.json();
+        if (b && typeof b.open === 'string' && Date.now() - Number(b.t) < 2 * 60 * 1000) tbVerwerkOpen(b.open);
+    } catch (e) {}
 }
 
 tbStart();
