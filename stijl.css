@@ -751,6 +751,24 @@
             white-space: nowrap;
         }
 
+        /* Sinds 9.22: "Cyclus 3" en "Week 1 van 6" rechts in de weekkop; de cyclus iets rustiger */
+        .schema-week-tag.cyclus-tag { color: #c4b5fd; background: rgba(167, 139, 250, 0.1); border-color: rgba(167, 139, 250, 0.3); }
+        /* Op smalle telefoons een kortere vorm, zodat "Week 50 - Huidige week" helemaal past:
+           tot 430 pixels "Cyclus 2" en "Wk 6/6", onder 375 pixels "C2" en "6/6" */
+        .schema-week-tag .tag-midden, .schema-week-tag .tag-kort { display: none; }
+        @media (max-width: 430px) {
+            .week-header-right { gap: 4px; min-height: 27px; } /* zelfde hoogte als het oude label: niets schuift op */
+            .week-header-right .schema-week-tag { font-size: 0.78rem; padding: 2px 5px; }
+            .week-header .week-title-text { font-size: clamp(0.88rem, 3.95vw, 1.1rem); }
+            .schema-week-tag .tag-lang { display: none; }
+            .schema-week-tag.cyclus-tag .tag-lang { display: inline; }
+            .schema-week-tag:not(.cyclus-tag) .tag-midden { display: inline; }
+        }
+        @media (max-width: 374px) {
+            .schema-week-tag.cyclus-tag .tag-lang, .schema-week-tag:not(.cyclus-tag) .tag-midden { display: none; }
+            .schema-week-tag .tag-kort { display: inline; }
+        }
+
         .match-row-wrapper {
             display: flex;
             flex-direction: column;
@@ -1928,6 +1946,8 @@
         .vw-label { font-size: 0.95rem; font-weight: 700; color: #e5e7eb; padding-right: 6px; }
         .vw-nr { text-align: center; font-size: 1.05rem; font-weight: 700; color: #e5e7eb; }
         .vw-raster .vw-schema { font-size: 0.85rem; font-weight: 700; color: var(--accent-blue); text-shadow: none; }
+        /* Sinds 9.22: cyclus·week; waar een nieuwe cyclus begint een blauwe streep links van de kolom */
+        .vw-nieuwe-cyclus { box-shadow: inset 2px 0 0 rgba(56, 189, 248, 0.7); }
         .vw-lijst { display: flex; flex-direction: column; }
         .vw-week + .vw-week { border-top: 1px solid var(--card-border); }
         .vw-week-kop { background: rgba(255, 255, 255, 0.04); }
