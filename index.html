@@ -30,7 +30,7 @@
         }
     </script>
     
-    <link rel="stylesheet" href="stijl.css?v=9.23">
+    <link rel="stylesheet" href="stijl.css?v=9.24">
 </head>
 <body>
 
@@ -427,10 +427,10 @@
     </div>
 </div>
 
-<script src="foutlog.js?v=9.23"></script>
+<script src="foutlog.js?v=9.24"></script>
 <script>
 
-    const APP_VERSION = "9.23"; // HET ENIGE versienummer: titel en voettekst nemen dit over
+    const APP_VERSION = "9.24"; // HET ENIGE versienummer: titel en voettekst nemen dit over
     document.title = 'Padelschema - Rooster & Chat (V' + APP_VERSION + ')';
     (function () { const el = document.getElementById('appVersieLabel'); if (el) el.textContent = 'Padelschema V' + APP_VERSION; })();
     const VAPID_KEY = 'BBuJzbxybFwf4UN4SZQFBiHhYQqtEpvt8759qIRYfoCbG-hPotXxFka4sKjT2_zovS6UOqC2TeSh_Bm6C3qf0Eg';
@@ -1618,6 +1618,7 @@
         } else {
             const ov = overrides[slot];
             spelers = Array.isArray(ov) ? ov.slice() : (ov && ov.players ? Object.values(ov.players) : standaard.slice());
+            if (afgelast) spelers = standaard.slice(); // sinds 9.24: afgelast = spelers van het schema
         }
         if (spelers.length < 4) return null;
 
@@ -3133,6 +3134,10 @@
 
             let dinsdagPlayers = (overrideData.dinsdag !== undefined && overrideData.dinsdag !== null && overrideData.dinsdag.players) ? overrideData.dinsdag.players : (Array.isArray(overrideData.dinsdag) ? overrideData.dinsdag : tpl.dinsdag);
             let donderdagPlayers = (overrideData.donderdag !== undefined && overrideData.donderdag !== null && overrideData.donderdag.players) ? overrideData.donderdag.players : (Array.isArray(overrideData.donderdag) ? overrideData.donderdag : tpl.donderdag);
+            // Sinds 9.24: een afgelaste wedstrijd toont de spelers van het schema van die cyclus, niet de namen die bij
+            // het afgelasten zijn opgeslagen (die konden nog uit het oude schema komen)
+            if (diCancelled) dinsdagPlayers = tpl.dinsdag.slice();
+            if (doCancelled) donderdagPlayers = tpl.donderdag.slice();
 
             let diDayIdx = getDayIndexFromName(activeDinsdag);
             let doDayIdx = getDayIndexFromName(activeDonderdag);
@@ -3892,7 +3897,15 @@
                 neeTekst: 'Annuleren'
             });
             if (!wilHeropenen) return;
-            await db.ref(path).set(currentPlayers);
+            // Sinds 9.24: weer openen zet de wedstrijd terug op het schema van die cyclus (de opgeslagen namen
+            // konden nog uit het oude schema komen); daarna kan het via "Wijzig speler" worden aangepast
+            try {
+                await db.ref(path).remove();
+            } catch (err) {
+                console.error("Weer openen mislukt:", err);
+                showToast("Weer openen mislukt", err.code || err.message || "Onbekende fout", true);
+                return;
+            }
             await addSystemMessageIfUnique(`✅ Wedstrijd voor week ${activeModalWeekNum} (${activeModalDay}) is weer geopend.`);
             showToast("Wedstrijd weer geopend", `Week ${activeModalWeekNum} (${activeModalDay}) staat weer in het rooster.`);
         } else {
@@ -4668,9 +4681,9 @@
         document.getElementById('imageModal').style.display = 'none';
     }
 </script>
-<script src="offline.js?v=9.23"></script>
-<script src="uitgelicht.js?v=9.23"></script>
-<script src="tabbalk.js?v=9.23"></script>
+<script src="offline.js?v=9.24"></script>
+<script src="uitgelicht.js?v=9.24"></script>
+<script src="tabbalk.js?v=9.24"></script>
 
 </body>
 </html>
