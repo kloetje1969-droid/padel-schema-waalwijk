@@ -104,3 +104,86 @@ test('de wachttijd voor het podium (30 minuten) en het vangnet (3 dagen)', () =>
   assert.equal(R.WACHTTIJD_MS, 30 * 60 * 1000);
   assert.equal(R.VANGNET_MS, 3 * 24 * 60 * 60 * 1000);
 });
+
+// ---------- Sinds 9.22: elke cyclus vanaf cyclus 3 een eigen schema uit een vaste reeks van 10 ----------
+const SLOTS = ['dinsdag', 'donderdag'];
+const paar = (a, b) => [a, b].sort().join(' en ');
+
+test('reeks: elke cyclus haalt alle harde regels (8 keer, elke week, 4/4 dinsdag-donderdag, ook over de cyclusgrens)', () => {
+  assert.equal(R.CYCLUS_REEKS.length, 10);
+  R.CYCLUS_REEKS.forEach((cyclus, i) => {
+    // de week ervoor: bij de eerste de laatste week van het oude schema (cyclus 2), anders de vorige uit de reeks
+    const vorige = i === 0 ? R.DEFAULT_TEMPLATE[5] : R.CYCLUS_REEKS[i - 1][5];
+    assert.deepEqual(R.controleerCyclus(cyclus, vorige), [], `reeks ${i + 1}`);
+    // zelf nageteld (los van controleerCyclus): 6 weken, 12 momenten van 4, iedereen 8 keer en 4 keer op dinsdag
+    assert.equal(cyclus.length, 6);
+    const tel = {}, di = {};
+    R.BASE_PLAYERS.forEach(p => { tel[p] = 0; di[p] = 0; });
+    cyclus.forEach(w => {
+      SLOTS.forEach(s => { assert.equal(new Set(w[s]).size, 4); w[s].forEach(p => { tel[p]++; if (s === 'dinsdag') di[p]++; }); });
+      R.BASE_PLAYERS.forEach(p => assert.ok(w.dinsdag.includes(p) || w.donderdag.includes(p), `reeks ${i + 1}: ${p} speelt een week niet`));
+    });
+    R.BASE_PLAYERS.forEach(p => { assert.equal(tel[p], 8, `reeks ${i + 1}: ${p}`); assert.equal(di[p], 4, `reeks ${i + 1}: ${p} dinsdag`); });
+  });
+  // na de 10e begint de reeks opnieuw: ook die overgang klopt
+  assert.deepEqual(R.controleerCyclus(R.CYCLUS_REEKS[0], R.CYCLUS_REEKS[9][5]), []);
+  // de controle zelf keurt een fout schema af
+  const fout = R.CYCLUS_REEKS[0].map(w => ({ dinsdag: w.dinsdag.slice(), donderdag: w.donderdag.slice() }));
+  fout[0].dinsdag[0] = fout[0].donderdag.find(p => !fout[0].dinsdag.includes(p));
+  assert.ok(R.controleerCyclus(fout).length > 0, 'een fout schema wordt niet goedgekeurd');
+  assert.ok(R.controleerCyclus(R.CYCLUS_REEKS[0].slice(0, 5)).length > 0, '5 weken wordt niet goedgekeurd');
+});
+
+test('reeks: over 10 cycli is elk tweetal precies 16 keer partner en 32 keer tegenstander, en geen cyclus is gelijk', () => {
+  const partner = {}, tegen = {};
+  R.BASE_PLAYERS.forEach((a, i) => R.BASE_PLAYERS.slice(i + 1).forEach(b => { partner[paar(a, b)] = 0; tegen[paar(a, b)] = 0; }));
+  R.CYCLUS_REEKS.forEach(c => c.forEach(w => SLOTS.forEach(s => {
+    const x = w[s];
+    partner[paar(x[0], x[1])]++; partner[paar(x[2], x[3])]++;
+    x.slice(0, 2).forEach(a => x.slice(2).forEach(b => tegen[paar(a, b)]++));
+  })));
+  assert.deepEqual([...new Set(Object.values(partner))], [16], JSON.stringify(partner));
+  assert.deepEqual([...new Set(Object.values(tegen))], [32], JSON.stringify(tegen));
+  const vormen = [R.DEFAULT_TEMPLATE, ...R.CYCLUS_REEKS].map(c => JSON.stringify(c));
+  assert.equal(new Set(vormen).size, vormen.length, 'twee cycli zijn hetzelfde');
+});
+
+test('welk schema: cyclus 1 en 2 het oude, vanaf cyclus 3 de reeks; doorschuiven verandert geen week', () => {
+  assert.deepEqual(R.standaardWeek(1, 5), R.DEFAULT_TEMPLATE[5]);
+  assert.deepEqual(R.standaardWeek(0, 0), R.SCHEMA_WEEK1_CYCLUS1);
+  assert.deepEqual(R.standaardWeek(2, 0), R.CYCLUS_REEKS[0][0]);
+  assert.deepEqual(R.standaardWeek(11, 5), R.CYCLUS_REEKS[9][5]);
+  assert.deepEqual(R.standaardWeek(12, 0), R.CYCLUS_REEKS[0][0], 'na 10 cycli begint de reeks opnieuw');
+  assert.deepEqual(R.standaardSpelers('2026_w50_dinsdag'), R.DEFAULT_TEMPLATE[5].dinsdag);
+  assert.deepEqual(R.standaardSpelers('2026_w51_donderdag'), R.CYCLUS_REEKS[0][0].donderdag);
+  // jaarwisseling: 2026 heeft een week 53, cyclus 3 loopt van week 51 t/m 2027 week 3
+  assert.deepEqual(R.cyclusVanWeek('2026_w50'), { cyclus: 2, week: 6, cyclusIndex: 1, templateIndex: 5 });
+  assert.deepEqual(R.cyclusVanWeek('2026_w51'), { cyclus: 3, week: 1, cyclusIndex: 2, templateIndex: 0 });
+  assert.deepEqual(R.cyclusVanWeek('2026_w53'), { cyclus: 3, week: 3, cyclusIndex: 2, templateIndex: 2 });
+  assert.deepEqual(R.cyclusVanWeek('2027_w1'), { cyclus: 3, week: 4, cyclusIndex: 2, templateIndex: 3 });
+  assert.deepEqual(R.cyclusVanWeek('2027_w3'), { cyclus: 3, week: 6, cyclusIndex: 2, templateIndex: 5 });
+  assert.deepEqual(R.cyclusVanWeek('2027_w4'), { cyclus: 4, week: 1, cyclusIndex: 3, templateIndex: 0 });
+  assert.deepEqual(R.standaardSpelers('2027_w1_dinsdag'), R.standaardSpelers('2027_w01_dinsdag'));
+  // doorschuiven: van week tot week (60 weken lang) blijven de 5 weken die in beeld blijven precies gelijk,
+  // en elke nieuwe week heeft zijn eigen, vaste opstelling
+  const weekSleutel = (n) => { const ms = R.REF_MONDAY_UTC + n * R.WEEK_MS; const d = new Date(ms); return R.weekInfoVanDatum(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()).key; };
+  const venster = (start) => Array.from({ length: 6 }, (_, i) => SLOTS.map(s => R.standaardSpelers(`${weekSleutel(start + i)}_${s}`).join(',')).join('|'));
+  for (let start = 10; start < 70; start++) assert.deepEqual(venster(start).slice(1), venster(start + 1).slice(0, 5));
+});
+
+test('telling in cyclus 3 volgt het schema van cyclus 3 (een invaller telt niet mee)', () => {
+  const w = R.CYCLUS_REEKS[0][0];
+  const vreemde = R.BASE_PLAYERS.find(p => !w.dinsdag.includes(p));
+  const invallers = [vreemde, w.dinsdag[1], w.dinsdag[2], w.dinsdag[3]];
+  const uitslagen = {
+    '2026_w51_dinsdag': resultaat(w.dinsdag, [6, 1], [6, 2]),
+    '2026_w51_donderdag': resultaat(w.donderdag, [6, 3], [2, 6], [6, 4])
+  };
+  const t = R.berekenTellingen(uitslagen, 2);
+  w.dinsdag.slice(0, 2).forEach(p => assert.ok(t.matchCounts[p] >= 1, `${p} telt mee in cyclus 3`));
+  // dezelfde dinsdag, maar nu valt een vaste speler in die volgens cyclus 3 niet op dinsdag staat: die telt niet mee
+  const t2 = R.berekenTellingen({ '2026_w51_dinsdag': resultaat(invallers, [6, 1], [6, 2]) }, 2);
+  assert.equal(t2.matchCounts[vreemde], 0);
+  assert.equal(t2.gameCounts[vreemde], 0);
+  assert.equal(t2.matchCounts[w.dinsdag[1]], 1);
+});

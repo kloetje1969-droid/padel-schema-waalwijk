@@ -30,7 +30,7 @@
         }
     </script>
     
-    <link rel="stylesheet" href="stijl.css?v=9.21">
+    <link rel="stylesheet" href="stijl.css?v=9.22">
 </head>
 <body>
 
@@ -427,10 +427,10 @@
     </div>
 </div>
 
-<script src="foutlog.js?v=9.21"></script>
+<script src="foutlog.js?v=9.22"></script>
 <script>
 
-    const APP_VERSION = "9.21"; // HET ENIGE versienummer: titel en voettekst nemen dit over
+    const APP_VERSION = "9.22"; // HET ENIGE versienummer: titel en voettekst nemen dit over
     document.title = 'Padelschema - Rooster & Chat (V' + APP_VERSION + ')';
     (function () { const el = document.getElementById('appVersieLabel'); if (el) el.textContent = 'Padelschema V' + APP_VERSION; })();
     const VAPID_KEY = 'BBuJzbxybFwf4UN4SZQFBiHhYQqtEpvt8759qIRYfoCbG-hPotXxFka4sKjT2_zovS6UOqC2TeSh_Bm6C3qf0Eg';
@@ -617,8 +617,6 @@
     let cyclusWinnaars = {};
     let globalPushEnabled = true;
 
-    const defaultTemplate = PadelRegels.DEFAULT_TEMPLATE;
-    const SCHEMA_WEEK1_CYCLUS1 = PadelRegels.SCHEMA_WEEK1_CYCLUS1;
 
     let liveOverrides = {};
     let overridesLoaded = false;
@@ -1612,9 +1610,7 @@
         const tijd = /^[0-9]{2}:[0-9]{2}$/.test(String(geplandeTijd)) ? String(geplandeTijd) : '18:30';
         const start = new Date(datum);
         start.setHours(parseInt(tijd.slice(0, 2), 10), parseInt(tijd.slice(3, 5), 10), 0, 0);
-        let tpl = defaultTemplate[info.templateIndex];
-        if (info.cyclus === 0 && info.templateIndex === 0) tpl = SCHEMA_WEEK1_CYCLUS1;
-        const standaard = ((tpl && tpl[slot]) || []).slice();
+        const standaard = PadelRegels.standaardWeek(info.cyclus, info.templateIndex)[slot] || [];
 
         let spelers;
         if (res) {
@@ -1778,8 +1774,7 @@
             const overrides = liveOverrides[weekKey] || {};
 
             const templateIndex = ((w % 6) + 6) % 6;
-            let tpl = defaultTemplate[templateIndex];
-            if (cyclusIndex === 0 && templateIndex === 0) tpl = SCHEMA_WEEK1_CYCLUS1;
+            const tpl = PadelRegels.standaardWeek(cyclusIndex, templateIndex);
 
             ['dinsdag', 'donderdag'].forEach(slot => {
                 const res = matchResults[`${weekKey}_${slot}`];
@@ -3122,8 +3117,9 @@
             let diffWeeks = Math.round(diffTime / (1000 * 60 * 60 * 24 * 7));
             let templateIndex = ((diffWeeks % 6) + 6) % 6;
             let schemaWeekNum = templateIndex + 1;
+            let cyclusNum = Math.floor(diffWeeks / 6) + 1; // sinds 9.22: elke cyclus een eigen schema (padel-regels.js)
 
-            let tpl = defaultTemplate[templateIndex];
+            let tpl = PadelRegels.standaardWeek(cyclusNum - 1, templateIndex);
             let overrideData = liveOverrides[uniqueWeekKey] || {};
             
             let diCancelled = isMatchCancelled(uniqueWeekKey, 'dinsdag');
@@ -3355,7 +3351,8 @@
                         <div class="week-header">
                             <span class="week-title-text">Week ${currentWeekNum} - Huidige week</span>
                             <div class="week-header-right">
-                                <span class="schema-week-tag">Week ${schemaWeekNum}</span>
+                                <span class="schema-week-tag cyclus-tag" title="Cyclus ${cyclusNum}"><span class="tag-lang">Cyclus ${cyclusNum}</span><span class="tag-kort">C${cyclusNum}</span></span>
+                                <span class="schema-week-tag" title="Week ${schemaWeekNum} van 6 van de cyclus"><span class="tag-lang">Week ${schemaWeekNum} van 6</span><span class="tag-midden">Wk ${schemaWeekNum}/6</span><span class="tag-kort">${schemaWeekNum}/6</span></span>
                             </div>
                         </div>
                         ${matchesContent}
@@ -3363,7 +3360,7 @@
                 `;
             } else {
                 volgendeWeekNrs.push(currentWeekNum);
-                volgendeSchemaNrs.push(schemaWeekNum);
+                volgendeSchemaNrs.push({ cyclus: cyclusNum, week: schemaWeekNum });
                 const kopie = (kaart) => kaart.replace(/ id="/g, ' id="uitg_'); // geen dubbele id's in de kopie
                 uitgKandidaten.push(
                     { matchId: diMatchId, weekKey: uniqueWeekKey, weekNr: currentWeekNum, slot: 'dinsdag', afgelast: diCancelled, dag: activeDinsdag, tijd: activeDinsdagTijd, spelers: dinsdagPlayers, standaard: tpl.dinsdag, regen: !!dinsdagRainAlert, datum: dinsdagFormattedStr, kaart: kopie(diKaart(false)) },
@@ -3374,7 +3371,8 @@
                         <div class="week-header vw-week-kop">
                             <span class="week-title-text">Week ${currentWeekNum}</span>
                             <div class="week-header-right">
-                                <span class="schema-week-tag">Week ${schemaWeekNum}</span>
+                                <span class="schema-week-tag cyclus-tag" title="Cyclus ${cyclusNum}"><span class="tag-lang">Cyclus ${cyclusNum}</span><span class="tag-kort">C${cyclusNum}</span></span>
+                                <span class="schema-week-tag" title="Week ${schemaWeekNum} van 6 van de cyclus"><span class="tag-lang">Week ${schemaWeekNum} van 6</span><span class="tag-midden">Wk ${schemaWeekNum}/6</span><span class="tag-kort">${schemaWeekNum}/6</span></span>
                             </div>
                         </div>
                         ${matchesContent}
@@ -3390,16 +3388,22 @@
         }
 
         // De volgende weken in één blok: in de kop per week een kolom met het weeknummer en daaronder
-        // het weeknummer van het standaardschema; open = alle weken meteen open
+        // de cyclus en de week binnen de cyclus; open = alle weken meteen open
+        // Sinds 9.22: de tweede regel heet "Cyclus" en toont cyclus·week (3·2); waar een nieuwe cyclus begint staat een streep
         if (volgendeWeekNrs.length) {
-            const kolommen = volgendeWeekNrs.map((nr, k) => `<span class="vw-nr" style="grid-column: ${k + 2}; grid-row: 1;"><span class="vw-getal">${nr}</span></span><span class="vw-nr vw-schema" style="grid-column: ${k + 2}; grid-row: 2;"><span class="vw-getal">${volgendeSchemaNrs[k]}</span></span>`).join('');
+            const kolommen = volgendeWeekNrs.map((nr, k) => {
+                const c = volgendeSchemaNrs[k];
+                const nieuw = c.week === 1 ? ' vw-nieuwe-cyclus' : '';
+                return `<span class="vw-nr${nieuw}" style="grid-column: ${k + 2}; grid-row: 1;"><span class="vw-getal">${nr}</span></span>` +
+                    `<span class="vw-nr vw-schema${nieuw}" style="grid-column: ${k + 2}; grid-row: 2;" title="Cyclus ${c.cyclus}, week ${c.week} van 6"><span class="vw-getal">${c.cyclus}·${c.week}</span></span>`;
+            }).join('');
             html += `
                 <div class="week-card volgende-weken">
                     <details ${volgendeWekenOpen ? 'open' : ''} ontoggle="onVolgendeWekenToggle(this)">
                         <summary class="week-header collapsible-header vw-kop" style="list-style: none;">
                             <div class="vw-raster" style="grid-template-columns: auto repeat(${volgendeWeekNrs.length}, minmax(0, 1fr));" aria-label="Volgende weken">
                                 <span class="vw-label" style="grid-column: 1; grid-row: 1;">Week</span>
-                                <span class="vw-label vw-schema" style="grid-column: 1; grid-row: 2;">Schema</span>
+                                <span class="vw-label vw-schema" style="grid-column: 1; grid-row: 2;">Cyclus</span>
                                 ${kolommen}
                             </div>
                             <span class="collapse-arrow">${volgendeWekenOpen ? '▲ Sluiten' : '▼ Open'}</span>
@@ -3672,8 +3676,7 @@
             let diffWeeks = Math.round(diffTime / (1000 * 60 * 60 * 24 * 7));
             let templateIndex = ((diffWeeks % 6) + 6) % 6;
 
-            let tpl = defaultTemplate[templateIndex];
-            if (cyclusIndex === 0 && templateIndex === 0) tpl = SCHEMA_WEEK1_CYCLUS1;
+            let tpl = PadelRegels.standaardWeek(Math.floor(diffWeeks / 6), templateIndex);
             let overrideData = liveOverrides[uniqueWeekKey] || {};
             
             let diCancelled = isMatchCancelled(uniqueWeekKey, 'dinsdag');
@@ -3741,7 +3744,7 @@
             let diffWeeks = Math.round(diffTime / (1000 * 60 * 60 * 24 * 7));
             let templateIndex = ((diffWeeks % 6) + 6) % 6;
 
-            let tpl = defaultTemplate[templateIndex];
+            let tpl = PadelRegels.standaardWeek(Math.floor(diffWeeks / 6), templateIndex);
             ['dinsdag', 'donderdag'].forEach(day => {
                 let overrideData = liveOverrides[uniqueWeekKey] || {};
                 let players = (overrideData[day] !== undefined && overrideData[day] !== null && overrideData[day].players) ? overrideData[day].players : (Array.isArray(overrideData[day]) ? overrideData[day] : tpl[day]);
@@ -3841,7 +3844,7 @@
             selectsDiv.style.display = "block";
             saveBtn.style.display = "inline-block";
 
-            let tpl = defaultTemplate[templateIndex];
+            let tpl = { [day]: slotStandaardSpelers(uniqueWeekKey, day) };
             let currentPlayers = (overrideData[day] !== undefined && overrideData[day] !== null && overrideData[day].players) ? overrideData[day].players : (Array.isArray(overrideData[day]) ? overrideData[day] : tpl[day]);
 
             for (let i = 0; i < 4; i++) {
@@ -3875,7 +3878,7 @@
         let currentlyCancelled = isMatchCancelled(activeModalUniqueKey, activeModalDay);
         let path = `padelData/scheduleOverrides/${activeModalUniqueKey}/${activeModalDay}`;
 
-        let tpl = defaultTemplate[activeTemplateIndex];
+        let tpl = { [activeModalDay]: slotStandaardSpelers(activeModalUniqueKey, activeModalDay) };
         let overrideData = liveOverrides[activeModalUniqueKey] || {};
         let currentPlayers = (overrideData[activeModalDay] !== undefined && overrideData[activeModalDay] !== null && overrideData[activeModalDay].players) ? overrideData[activeModalDay].players : (Array.isArray(overrideData[activeModalDay]) ? overrideData[activeModalDay] : tpl[activeModalDay]);
 
@@ -3972,7 +3975,7 @@
             }
             
             if (currentUserName !== "Robert") {
-                let tpl = defaultTemplate[activeTemplateIndex];
+                let tpl = { [activeModalDay]: slotStandaardSpelers(activeModalUniqueKey, activeModalDay) };
                 let overrideData = liveOverrides[activeModalUniqueKey] || {};
                 let dayData = overrideData[activeModalDay];
                 let originalPlayers = (dayData !== undefined && dayData !== null && dayData.players) ? dayData.players : (Array.isArray(dayData) ? dayData : tpl[activeModalDay]);
@@ -4018,11 +4021,7 @@
 
     // De standaardopstelling van een wedstrijd (zonder aanpassingen)
     function slotStandaardSpelers(uniqueWeekKey, slotKey) {
-        const info = PadelRegels.leesMatchId(`${uniqueWeekKey}_${slotKey}`);
-        if (!info) return [];
-        let tpl = defaultTemplate[info.templateIndex];
-        if (info.cyclus === 0 && info.templateIndex === 0) tpl = SCHEMA_WEEK1_CYCLUS1;
-        return ((tpl && tpl[slotKey]) || []).slice();
+        return PadelRegels.standaardSpelers(`${uniqueWeekKey}_${slotKey}`);
     }
 
     // ---------- Meerdere wedstrijden tegelijk afmelden of aanmelden (eigen naam, een periode) ----------
@@ -4668,9 +4667,9 @@
         document.getElementById('imageModal').style.display = 'none';
     }
 </script>
-<script src="offline.js?v=9.21"></script>
-<script src="uitgelicht.js?v=9.21"></script>
-<script src="tabbalk.js?v=9.21"></script>
+<script src="offline.js?v=9.22"></script>
+<script src="uitgelicht.js?v=9.22"></script>
+<script src="tabbalk.js?v=9.22"></script>
 
 </body>
 </html>
