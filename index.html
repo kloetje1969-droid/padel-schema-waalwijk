@@ -30,7 +30,7 @@
         }
     </script>
     
-    <link rel="stylesheet" href="stijl.css?v=9.22">
+    <link rel="stylesheet" href="stijl.css?v=9.23">
 </head>
 <body>
 
@@ -427,10 +427,10 @@
     </div>
 </div>
 
-<script src="foutlog.js?v=9.22"></script>
+<script src="foutlog.js?v=9.23"></script>
 <script>
 
-    const APP_VERSION = "9.22"; // HET ENIGE versienummer: titel en voettekst nemen dit over
+    const APP_VERSION = "9.23"; // HET ENIGE versienummer: titel en voettekst nemen dit over
     document.title = 'Padelschema - Rooster & Chat (V' + APP_VERSION + ')';
     (function () { const el = document.getElementById('appVersieLabel'); if (el) el.textContent = 'Padelschema V' + APP_VERSION; })();
     const VAPID_KEY = 'BBuJzbxybFwf4UN4SZQFBiHhYQqtEpvt8759qIRYfoCbG-hPotXxFka4sKjT2_zovS6UOqC2TeSh_Bm6C3qf0Eg';
@@ -3215,7 +3215,7 @@
 
             // Elke kaart apart, zodat het blok "Gewijzigd" een kopie zonder sets kan tonen (sinds 9.08)
             const diKaart = (metSets) => `
-                <div class="match-row-wrapper${diVandaagKlasse}">
+                <div class="match-row-wrapper dagkaart-dinsdag${diCancelled ? ' dagkaart-afgelast' : ''}${diVandaagKlasse}">
                     <div class="match-row">
                         <div class="match-header-line">
                             <div class="match-day-date">
@@ -3277,7 +3277,7 @@
                 </div>
             `;
             const doKaart = (metSets) => `
-                <div class="match-row-wrapper${doVandaagKlasse}">
+                <div class="match-row-wrapper dagkaart-donderdag${doCancelled ? ' dagkaart-afgelast' : ''}${doVandaagKlasse}">
                     <div class="match-row">
                         <div class="match-header-line">
                             <div class="match-day-date">
@@ -3650,7 +3650,8 @@
 
         const team1 = players.slice(0, 2).map(p => createChip(p, 1)).join('');
         const team2 = players.slice(2, 4).map(p => createChip(p, 2)).join('');
-        return `${team1} <span class="vs-text">vs</span> ${team2}`;
+        // Sinds 9.23: een grote VS in de kleur van de dag (zoals Padel to go)
+        return `${team1} <span class="vs-text vs-groot">VS</span> ${team2}`;
     }
 
     function renderStats() {
@@ -4667,9 +4668,9 @@
         document.getElementById('imageModal').style.display = 'none';
     }
 </script>
-<script src="offline.js?v=9.22"></script>
-<script src="uitgelicht.js?v=9.22"></script>
-<script src="tabbalk.js?v=9.22"></script>
+<script src="offline.js?v=9.23"></script>
+<script src="uitgelicht.js?v=9.23"></script>
+<script src="tabbalk.js?v=9.23"></script>
 
 </body>
 </html>
