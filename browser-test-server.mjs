@@ -12,7 +12,7 @@ import { generateKeyPairSync } from "node:crypto";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.PORT || 4173);
-const PROJECT_ID = "demo-padel-schema";
+const PROJECT_ID = "padel-app-b8362";
 const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 const DB_HOST = process.env.FIREBASE_DATABASE_EMULATOR_HOST || "127.0.0.1:9000";
 
