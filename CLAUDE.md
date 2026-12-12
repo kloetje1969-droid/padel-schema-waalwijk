@@ -205,3 +205,10 @@ Deze sectie legt de afgeronde controle vast, zodat een volgende Claude Code-sess
 - De browsercontrole registreert verzoeken naar de live Firebase Realtime Database, Identity Toolkit en Secure Token API als fout. Een geslaagde login in deze test bewijst dus alleen de lokale loginroute en emulatorverbinding; niet de echte productie-pincode, echte databasegegevens of pushdienst.
 - Start de testserver nooit zonder beide emulatorvariabelen. Gebruik voor lokale ontwikkeling dezelfde emulatorpoorten uit `firebase.json`. Gebruik geen echte Vercel-preview voor deze tests: die kan de productiegegevens gebruiken.
 - Nog niet getest: volledige gebruikersflows zoals groepen aanmaken/deelnemen, spelers beheren, wedstrijden en uitslagen wijzigen, afwezigheid/invallers, chat, baan boeken, instellingen en volledige vaste-cyclusplanning. Voeg die pas toe met expliciete emulator-fixtures en controleer voor elke schrijfactie dat alleen de emulator wordt gebruikt.
+
+
+### Ingelogde chat-emulatorflow — 12 december 2026
+- De lokale Chromium-test voert na de succesvolle emulator-login een chatflow uit als synthetisch lid Marcel.
+- De test verstuurt een uniek bericht via de bestaande chatknop, controleert dat het bericht in de lokale Realtime Database staat met auteur Marcel en verwijdert het daarna via de bestaande verwijderknop en bevestigingsdialoog.
+- Na verwijderen controleert de test dat de databasevermelding daadwerkelijk verdwenen is. De test gebruikt alleen de tijdelijke Firebase-emulator en ruimt zijn eigen chatbericht op.
+- Dit breidt de dekking uit naar een echte ingelogde lees-/schrijf-/verwijderflow. Het test nog niet alle overige appfuncties; groepen, schema-aanpassingen, uitslagen, afwezigheid/invallers, baanboekingen, BBQ/Borrel en volledige cyclusplanning blijven afzonderlijke vervolgstappen.
