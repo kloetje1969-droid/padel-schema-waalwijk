@@ -99,8 +99,14 @@ try {
       // en roept geen Firebase-login aan zolang de gebruiker annuleert.
       const userSelect = page.locator("#userSelect");
       if (await userSelect.count()) {
-        await userSelect.selectOption("Robert");
-        await page.evaluate(() => window.changeUser());
+        // De gewone app vult deze keuzelijst pas na een echte PIN-login.
+        // Voeg daarom alleen de benodigde optie in de testpagina toe; geen login of databaseverbinding.
+        await page.evaluate(() => {
+          const select = document.getElementById("userSelect");
+          select.replaceChildren(new Option("-- Kies je naam --", ""), new Option("Robert", "Robert"));
+          select.value = "Robert";
+          window.changeUser();
+        });
         uiChecks.robertSelectionOpensModal =
           await page.locator("#pinModal").evaluate(element =>
             getComputedStyle(element).display !== "none"
