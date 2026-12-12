@@ -81,7 +81,7 @@
         ".read": "auth != null && auth.token.lid === true",
         ".write": "auth != null && auth.token.robert === true",
         "$key": {
-          ".write": "auth != null && auth.token.lid === true",
+          ".write": "auth != null && auth.token.lid === true && !data.exists()",
           ".validate": "newData.hasChildren(['author', 'text', 'timestamp', 'tijd'])",
           "author": {
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"

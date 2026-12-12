@@ -167,6 +167,8 @@ test('databaseregels: schrijven vraagt een lidmaatschap en instellingen alleen R
 test('databaseregels: de vormen van berichten, invalvragen en foutmeldingen zijn begrensd', () => {
   const tekst = JSON.stringify(regels.padelData.messages);
   assert.match(tekst, /2000/, 'chatberichten zijn niet tot 2000 tekens begrensd');
+  assert.equal(regels.padelData.messages['.write'], 'auth != null && auth.token.robert === true', 'alleen Robert mag bestaande chatberichten beheren');
+  assert.equal(regels.padelData.messages.$key['.write'], 'auth != null && auth.token.lid === true && !data.exists()', 'leden mogen alleen een nieuw chatbericht toevoegen, niet wijzigen of verwijderen');
   const foutvelden = ['tijd', 'bericht', 'bron', 'regel', 'stack', 'apparaat', 'gebruiker', 'versie'];
   const toegestaan = Object.keys(regels.padelData.foutlog.$id).filter(k => !k.startsWith('.') && !k.startsWith('$'));
   for (const v of foutvelden) assert.ok(toegestaan.includes(v), `foutlog: veld ${v} wordt door de app gestuurd maar door de regels geweigerd`);
