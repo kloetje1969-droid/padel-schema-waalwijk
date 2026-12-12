@@ -7,26 +7,41 @@ on:
 jobs:
   chromium:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Install Playwright
+      - name: Install dependencies and Chromium
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
-      - name: Start app locally
+      - name: Start Firebase emulators
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/chromium-http.log 2>&1 &
+          npx firebase emulators:start --only auth,database --project demo-padel-schema > /tmp/firebase-emulators.log 2>&1 &
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:9099/ > /dev/null 2>&1 && curl -fsS http://127.0.0.1:9000/ > /dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/firebase-emulators.log
+          exit 1
+      - name: Start isolated local API and web server
+        env:
+          FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+          FIREBASE_DATABASE_EMULATOR_HOST: 127.0.0.1:9000
+          PORT: 4173
+        run: |
+          node browser-test-server.mjs > /tmp/browser-test-server.log 2>&1 &
           for i in {1..20}; do
-            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            if curl -fsS http://127.0.0.1:4173/__test/health > /dev/null; then exit 0; fi
             sleep 1
           done
-          cat /tmp/chromium-http.log
+          cat /tmp/browser-test-server.log
           exit 1
       - name: Test in Chromium at mobile, tablet and desktop widths
+        env:
+          BASE_URL: http://127.0.0.1:4173/
         run: node browser-smoke.mjs
       - name: Upload screenshots and report
         if: always()
