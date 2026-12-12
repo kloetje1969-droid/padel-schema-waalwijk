@@ -2,8 +2,17 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 
-const widths = [320, 360, 390];
+const widths = [320, 360, 390, 414, 768, 999, 1280];
 const baseURL = process.env.BASE_URL || "http://127.0.0.1:4173/";
+const requiredLocalFiles = [
+  "padel-regels.js",
+  "stijl.css",
+  "offline.js",
+  "uitgelicht.js",
+  "tabbalk.js",
+  "manifest.json"
+];
+
 fs.mkdirSync("artifacts", { recursive: true });
 
 const browser = await chromium.launch({ headless: true });
@@ -15,17 +24,43 @@ try {
     const page = await browser.newPage({
       viewport: { width, height: 844 },
       deviceScaleFactor: 1,
-      isMobile: true,
-      hasTouch: true
+      isMobile: width <= 414,
+      hasTouch: width <= 414
     });
-    const pageErrors = [];
-    page.on("pageerror", error => pageErrors.push(error.message));
 
-    const response = await page.goto(baseURL, {
-      waitUntil: "domcontentloaded",
-      timeout: 45000
+    const pageErrors = [];
+    const failedRequests = [];
+    const localResponses = new Map();
+
+    page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("requestfailed", request => {
+      failedRequests.push({
+        url: request.url(),
+        error: request.failure()?.errorText ?? "unknown"
+      });
     });
-    await page.waitForTimeout(2500);
+    page.on("response", response => {
+      try {
+        const url = new URL(response.url());
+        if (url.origin === new URL(baseURL).origin) {
+          localResponses.set(url.pathname.replace(/^\\//, ""), response.status());
+        }
+      } catch {
+        // Ignore malformed/non-HTTP response URLs.
+      }
+    });
+
+    let response = null;
+    let navigationError = null;
+    try {
+      response = await page.goto(baseURL, {
+        waitUntil: "domcontentloaded",
+        timeout: 45000
+      });
+      await page.waitForTimeout(2500);
+    } catch (error) {
+      navigationError = error.message;
+    }
 
     const metrics = await page.evaluate(() => ({
       title: document.title,
@@ -33,26 +68,73 @@ try {
       documentWidth: document.documentElement.scrollWidth,
       bodyWidth: document.body?.scrollWidth ?? 0,
       horizontalOverflow:
-        document.documentElement.scrollWidth > window.innerWidth + 1
+        document.documentElement.scrollWidth > window.innerWidth + 1,
+      pinOverlayPresent: Boolean(document.querySelector("#pinOverlay")),
+      pinInputPresent: Boolean(document.querySelector("#pinInput")),
+      robertPinModalPresent: Boolean(document.querySelector("#pinModal")),
+      appScriptPresent: Boolean(document.querySelector('script[src="padel-regels.js"]')),
+      stylesheetPresent: Boolean(document.querySelector('link[href^="stijl.css"]'))
     }));
 
-    const safeTitle = (metrics.title || "app").replace(/[^a-z0-9_-]+/gi, "-").slice(0, 40);
-    await page.screenshot({
-      path: path.join("artifacts", `${safeTitle}-${width}px.png`),
-      fullPage: true
-    });
+    const uiChecks = {
+      pinEyeShowsPassword: false,
+      pinEyeHidesPasswordAgain: false,
+      robertCancelClosesModal: false
+    };
+
+    if (metrics.pinInputPresent) {
+      const pinInput = page.locator("#pinInput");
+      const eyeButton = page.locator('#pinOverlay .pin-oog');
+      await eyeButton.click();
+      uiChecks.pinEyeShowsPassword = await pinInput.getAttribute("type") === "text";
+      await eyeButton.click();
+      uiChecks.pinEyeHidesPasswordAgain = await pinInput.getAttribute("type") === "password";
+    }
+
+    if (metrics.robertPinModalPresent) {
+      await page.locator("#pinModal").evaluate(element => {
+        element.style.display = "flex";
+      });
+      await page.locator('#pinModal button[onclick="cancelRobertSelect()"]').click();
+      uiChecks.robertCancelClosesModal =
+        await page.locator("#pinModal").evaluate(element =>
+          getComputedStyle(element).display === "none"
+        );
+    }
+
+    const missingLocalFiles = requiredLocalFiles.filter(file =>
+      !localResponses.has(file) || localResponses.get(file) >= 400
+    );
+    const localFileStatuses = Object.fromEntries(
+      requiredLocalFiles.map(file => [file, localResponses.get(file) ?? null])
+    );
+
+    if ([390, 1280].includes(width)) {
+      const safeTitle = (metrics.title || "app")
+        .replace(/[^a-z0-9_-]+/gi, "-")
+        .slice(0, 40);
+      await page.screenshot({
+        path: path.join("artifacts", `${safeTitle}-${width}px.png`),
+        fullPage: true
+      });
+    }
 
     const result = {
       width,
       status: response?.status() ?? null,
+      navigationError,
       ...metrics,
-      pageErrors
+      uiChecks,
+      localFileStatuses,
+      missingLocalFiles,
+      pageErrors,
+      failedRequests
     };
     results.push(result);
 
-    if (!response || !response.ok()) {
+    if (!response || !response.ok() || navigationError) {
       failures++;
-      console.error(`HTTP response failed at ${width}px: ${result.status}`);
+      console.error(`HTTP navigation failed at ${width}px:`, navigationError ?? result.status);
     }
     if (metrics.horizontalOverflow) {
       failures++;
@@ -62,6 +144,17 @@ try {
       failures++;
       console.error(`JavaScript page errors at ${width}px:`, pageErrors);
     }
+    if (missingLocalFiles.length) {
+      failures++;
+      console.error(`Missing/failed local files at ${width}px:`, missingLocalFiles);
+    }
+    for (const [check, passed] of Object.entries(uiChecks)) {
+      if (!passed) {
+        failures++;
+        console.error(`UI check failed at ${width}px: ${check}`);
+      }
+    }
+
     await page.close();
   }
 } finally {
