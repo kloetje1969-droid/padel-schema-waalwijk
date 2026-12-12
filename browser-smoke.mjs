@@ -82,7 +82,10 @@ try {
       robertSelectionOpensModal: false,
       robertCancelClosesModal: false,
       robertCancelRestoresPreviousSelection: false,
-      robertPinInputIsCleared: false
+      robertPinInputIsCleared: false,
+      localTestLoginSucceeds: false,
+      localLoginClaimsAreCorrect: false,
+      notificationsAreStubbed: false
     };
 
     if (metrics.pinInputPresent) {
@@ -92,6 +95,37 @@ try {
       uiChecks.pinEyeShowsPassword = await pinInput.getAttribute("type") === "text";
       await eyeButton.click();
       uiChecks.pinEyeHidesPasswordAgain = await pinInput.getAttribute("type") === "password";
+    }
+
+    // Echte PIN-login via uitsluitend de lokale test-API en Firebase Auth Emulator.
+    // Deze vaste testcode is geen productie-pincode.
+    if (width === 390 && metrics.pinInputPresent) {
+      await page.locator("#pinInput").fill("246810");
+      await page.locator("#pinOverlay .btn-primary").click();
+      try {
+        await page.locator("#pinOverlay").waitFor({ state: "hidden", timeout: 15000 });
+        uiChecks.localTestLoginSucceeds = true;
+        uiChecks.localLoginClaimsAreCorrect = await page.evaluate(async () => {
+          const user = firebase.auth().currentUser;
+          if (!user) return false;
+          const result = await user.getIdTokenResult(true);
+          return result.claims.lid === true && result.claims.robert !== true;
+        });
+        const notify = await page.evaluate(async () => {
+          const user = firebase.auth().currentUser;
+          const token = await user.getIdToken();
+          const response = await fetch("/api/notify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ key: "browser-test-only" })
+          });
+          const data = await response.json();
+          return response.ok && data.testMode === true;
+        });
+        uiChecks.notificationsAreStubbed = notify;
+      } catch (error) {
+        console.error("Lokale PIN-logincontrole mislukt:", error.message);
+      }
     }
 
     if (metrics.robertPinModalPresent) {
