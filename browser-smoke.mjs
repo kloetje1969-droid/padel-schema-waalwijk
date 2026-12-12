@@ -102,11 +102,24 @@ try {
         );
     }
 
+    // A browser does not necessarily request a linked web app manifest in headless mode.
+    // Probe every required local asset explicitly so the check tests availability, not browser behavior.
+    const localFileStatuses = {};
+    for (const file of requiredLocalFiles) {
+      const observedStatus = localResponses.get(file);
+      if (observedStatus !== undefined) {
+        localFileStatuses[file] = observedStatus;
+      } else {
+        try {
+          const assetResponse = await page.request.get(new URL(file, baseURL).toString());
+          localFileStatuses[file] = assetResponse.status();
+        } catch {
+          localFileStatuses[file] = null;
+        }
+      }
+    }
     const missingLocalFiles = requiredLocalFiles.filter(file =>
-      !localResponses.has(file) || localResponses.get(file) >= 400
-    );
-    const localFileStatuses = Object.fromEntries(
-      requiredLocalFiles.map(file => [file, localResponses.get(file) ?? null])
+      localFileStatuses[file] === null || localFileStatuses[file] >= 400
     );
 
     if ([390, 1280].includes(width)) {
