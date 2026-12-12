@@ -36,6 +36,16 @@ test('index.html: de scripts hebben geen syntaxisfouten', () => {
   }
 });
 
+test('lokale browseromgeving: Firebase gaat uitsluitend naar de lokale emulators', () => {
+  assert.match(html, /window\.location\.hostname === 'localhost'/);
+  assert.match(html, /window\.location\.hostname === '127\.0\.0\.1'/);
+  assert.match(html, /firebaseConfig\.databaseURL = 'http:\/\/127\.0\.0\.1:9000\?ns=padel-app-b8362'/);
+  assert.match(html, /db\.useEmulator\('127\.0\.0\.1', 9000\)/);
+  assert.match(html, /firebase\.auth\(\)\.useEmulator\('http:\/\/127\.0\.0\.1:9099'/);
+  assert.ok(html.indexOf("db.useEmulator('127.0.0.1', 9000)") < html.indexOf('let authResolve'));
+  assert.ok(html.includes('lokale Firebase-emulators actief; productie is niet verbonden.'));
+});
+
 test('padel-regels.js: geen syntaxisfouten', () => {
   assert.doesNotThrow(() => new vm.Script(lees('padel-regels.js'), { filename: 'padel-regels.js' }));
 });
