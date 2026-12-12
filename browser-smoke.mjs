@@ -99,7 +99,9 @@ try {
       robertPinInputIsCleared: false,
       localTestLoginSucceeds: false,
       localLoginClaimsAreCorrect: false,
-      notificationsAreStubbed: false
+      notificationsAreStubbed: false,
+      chatMessageSavedInEmulator: false,
+      chatMessageDeletedThroughApp: false
     };
 
     if (metrics.pinInputPresent) {
@@ -137,6 +139,39 @@ try {
           return response.ok && data.testMode === true;
         });
         uiChecks.notificationsAreStubbed = notify;
+
+        // Doorloop een echte chat-schrijf- en verwijderactie met uitsluitend een emulatoraccount.
+        // Het unieke bericht wordt via de app aangemaakt, teruggelezen en via de app verwijderd.
+        try {
+          const userSelect = page.locator("#userSelect");
+          await userSelect.selectOption("Marcel");
+          await page.waitForFunction(() => document.getElementById("userSelect")?.value === "Marcel");
+          const testText = "Browser-emulatortest " + Date.now();
+          await page.locator("#chatInput").fill(testText);
+          await page.locator('#chatCardSection button[onclick="sendMessage()"]').click();
+          await page.getByText(testText, { exact: false }).waitFor({ state: "visible", timeout: 10000 });
+          const savedMessage = await page.evaluate(async (needle) => {
+            const snap = await firebase.database().ref("padelData/messages").once("value");
+            let found = null;
+            snap.forEach(child => {
+              if (child.val()?.text === needle) found = { key: child.key, author: child.val()?.author };
+            });
+            return found;
+          }, testText);
+          uiChecks.chatMessageSavedInEmulator = Boolean(savedMessage && savedMessage.author === "Marcel");
+          if (savedMessage) {
+            const message = page.locator("#chatWindow .message").filter({ hasText: testText });
+            await message.locator(".delete-msg-btn").click();
+            await page.locator("#bevestigJa").click();
+            await page.waitForFunction(async (key) =>
+              !(await firebase.database().ref("padelData/messages/" + key).once("value")).exists(),
+              savedMessage.key
+            );
+            uiChecks.chatMessageDeletedThroughApp = true;
+          }
+        } catch (error) {
+          console.error("Lokale chat-emulatorflow mislukt:", error.message);
+        }
       } catch (error) {
         console.error("Lokale PIN-logincontrole mislukt:", error.message);
       }
@@ -237,7 +272,7 @@ try {
       console.error(`Missing/failed local files at ${width}px:`, missingLocalFiles);
     }
     for (const [check, passed] of Object.entries(uiChecks)) {
-      if (width !== 390 && ["localTestLoginSucceeds", "localLoginClaimsAreCorrect", "notificationsAreStubbed"].includes(check)) continue;
+      if (width !== 390 && ["localTestLoginSucceeds", "localLoginClaimsAreCorrect", "notificationsAreStubbed", "chatMessageSavedInEmulator", "chatMessageDeletedThroughApp"].includes(check)) continue;
       if (!passed) {
         failures++;
         console.error(`UI check failed at ${width}px: ${check}`);
