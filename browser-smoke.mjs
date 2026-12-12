@@ -30,9 +30,14 @@ try {
 
     const pageErrors = [];
     const failedRequests = [];
+    const externalFirebaseRequests = [];
     const localResponses = new Map();
 
     page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("request", request => {
+      const requestUrl = request.url();
+      if (requestUrl.includes("padel-app-b8362-default-rtdb") || requestUrl.includes("identitytoolkit.googleapis.com") || requestUrl.includes("securetoken.googleapis.com")) externalFirebaseRequests.push(requestUrl);
+    });
     page.on("requestfailed", request => {
       failedRequests.push({
         url: request.url(),
@@ -128,6 +133,27 @@ try {
       }
     }
 
+    if (width === 390 && metrics.pinInputPresent) {
+      await page.locator("#pinInput").fill("246810");
+      await page.locator("#pinOverlay .btn-primary").click();
+      try {
+        await page.locator("#pinOverlay").waitFor({ state: "hidden", timeout: 15000 });
+        uiChecks.localTestLoginSucceeds = true;
+        uiChecks.localLoginClaimsAreCorrect = await page.evaluate(async () => {
+          const user = firebase.auth().currentUser;
+          if (!user) return false;
+          const token = await user.getIdTokenResult(true);
+          return token.claims.lid === true && token.claims.robert !== true;
+        });
+        uiChecks.notificationsAreStubbed = await page.evaluate(async () => {
+          const token = await firebase.auth().currentUser.getIdToken();
+          const response = await fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token }, body: JSON.stringify({ key: "browser-test-only" }) });
+          const data = await response.json();
+          return response.ok && data.testMode === true;
+        });
+      } catch (error) { console.error("Lokale logincontrole:", error.message); }
+    }
+
     if (metrics.robertPinModalPresent) {
       // Doorloop de echte naamkeuze-handler. Deze opent alleen het Robert-pincodevenster
       // en roept geen Firebase-login aan zolang de gebruiker annuleert.
@@ -197,7 +223,8 @@ try {
       localFileStatuses,
       missingLocalFiles,
       pageErrors,
-      failedRequests
+      failedRequests,
+      externalFirebaseRequests
     };
     results.push(result);
 
@@ -209,6 +236,10 @@ try {
       failures++;
       console.error(`Horizontal overflow at ${width}px: document is ${metrics.documentWidth}px wide`);
     }
+    if (externalFirebaseRequests.length) {
+      failures++;
+      console.error(`Firebase productie-aanvraag gevonden op ${width}px:`, externalFirebaseRequests);
+    }
     if (pageErrors.length) {
       failures++;
       console.error(`JavaScript page errors at ${width}px:`, pageErrors);
@@ -218,6 +249,7 @@ try {
       console.error(`Missing/failed local files at ${width}px:`, missingLocalFiles);
     }
     for (const [check, passed] of Object.entries(uiChecks)) {
+      if (width !== 390 && ["localTestLoginSucceeds", "localLoginClaimsAreCorrect", "notificationsAreStubbed"].includes(check)) continue;
       if (!passed) {
         failures++;
         console.error(`UI check failed at ${width}px: ${check}`);
