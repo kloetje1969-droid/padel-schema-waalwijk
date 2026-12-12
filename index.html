@@ -516,10 +516,27 @@
         measurementId: "G-SN9VJ6Y4YF"
     };
     
+    // Veiligheidsgrens voor lokale browsertests: localhost mag nooit de live database
+    // of live Firebase Authentication gebruiken. De API-routes blijven lokaal en worden
+    // door de testserver afgehandeld; er wordt geen Vercel-endpoint aangeroepen.
+    const lokaleTestomgeving =
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
+
+    if (lokaleTestomgeving) {
+        firebaseConfig.databaseURL = 'http://127.0.0.1:9000?ns=padel-app-b8362';
+    }
+
     if (!firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
     }
+
     const db = firebase.database();
+    if (lokaleTestomgeving) {
+        db.useEmulator('127.0.0.1', 9000);
+        firebase.auth().useEmulator('http://127.0.0.1:9099', { disableWarnings: true });
+        console.info('Padelschema: lokale Firebase-emulators actief; productie is niet verbonden.');
+    }
     
     let authResolve;
     const authReady = new Promise((resolve) => { authResolve = resolve; });
