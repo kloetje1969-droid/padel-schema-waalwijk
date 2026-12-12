@@ -170,3 +170,19 @@ Een webapp (PWA) met rooster, uitslagen, KingKong-klassement, chat, baanboekinge
 
 ## Wat de eigenaar zelf doet
 Pushmeldingen echt testen op toestellen, de Firebase-regels plakken, geheimen in Vercel zetten en zelf veilig bewaren (Vercel laat ze niet meer zien; het Firebase-sleutelbestand heet `firebase-key.json`, met `"project_id": "padel-app-b8362"`; vind de eigenaar het niet, dan blijft de app gewoon werken en maakt hij alleen bij nood een nieuwe sleutel in Firebase: Projectinstellingen, Serviceaccounts, Nieuwe privésleutel genereren), de cron-jobs bij cron-job.org instellen, foto's importeren in Firebase, pull requests samenvoegen, daarna de pc bijwerken met GitHub Desktop (Fetch origin, Pull origin) en een eigen back-up bewaren buiten de telefoon (vooral na het podium aan het einde van een cyclus). Stel dit voor, doe het niet zelf.
+
+
+## Werklog en verificatie — 12 december 2026
+Deze sectie legt de afgeronde controle vast, zodat een volgende Claude Code-sessie weet wat is uitgevoerd en wat nadrukkelijk niet is gedaan.
+
+### Samengevoegde wijzigingen en controles
+- Pull request #65, **Breid Chromium-rooktest uit**, is samengevoegd. De browser-rooktest is uitgebreid van alleen mobiele breedtes naar 320, 360, 390, 414, 768, 999 en 1280 px. Hij controleert dat de lokale app en vereiste bestanden beschikbaar zijn, registreert navigatiefouten, mislukte verzoeken en JavaScript-fouten, en controleert het inlog-/pincode-overlay, het wachtwoord-oogje en het annuleren van de Robert-keuze. Screenshots op 390 en 1280 px en een JSON-testrapport worden als GitHub Actions-artifact bewaard.
+- Workflow-run `48969410102` (gewone controles) en Chromium-run `48969410023` zijn succesvol afgerond. De Chromium-controle is op alle zeven breedtes geslaagd.
+- De gecontroleerde appversie is **9.25**. De eigen script- en stylesheet-queryversies in `index.html` komen overeen met 9.25. Ook manifest, serviceworker/offlinebestanden, Firebase-regelbestand en `CLAUDE.md` zijn gecontroleerd.
+- De testbeschrijving en de grenzen van de rooktest zijn expliciet: de Chromium-test controleert de lokale start-/pincode-interface en lokale assets, maar is geen volledige acceptatietest van alle functies achter de pincode.
+
+### Grenzen van de controle
+- Er is niet ingelogd in de echte app en er zijn geen echte databasegegevens gewijzigd.
+- Echte pushmeldingen en fysieke Android/iPhone-toestellen zijn tijdens deze controleronde niet opnieuw volledig getest.
+- PR #65 wijzigde alleen de Chromium-testcode en workflow; geen appcode, Firebase-regels, databasegegevens of productie-instellingen.
+- Tijdens de controleronde van 12 december is geen appcode of Firebase-configuratie gewijzigd; alleen de bestaande tests en documentatie zijn gecontroleerd.
