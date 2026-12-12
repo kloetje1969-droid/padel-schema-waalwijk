@@ -146,6 +146,10 @@ try {
           const userSelect = page.locator("#userSelect");
           await userSelect.selectOption("Marcel");
           await page.waitForFunction(() => document.getElementById("userSelect")?.value === "Marcel");
+          // Op mobiel en tablet zit Team Chat achter de onderste navigatiebalk.
+          // Open het paneel via de echte knop voordat de zichtbaarheid van het invoerveld wordt getest.
+          await page.locator('#tabBalk .tb-knop[data-paneel="chatCardSection"]').click();
+          await page.locator("#chatCardSection").waitFor({ state: "visible", timeout: 10000 });
           const testText = "Browser-emulatortest " + Date.now();
           await page.locator("#chatInput").fill(testText);
           await page.locator('#chatCardSection button[onclick="sendMessage()"]').click();
