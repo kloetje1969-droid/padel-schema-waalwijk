@@ -36,7 +36,16 @@ try {
     page.on("pageerror", error => pageErrors.push(error.message));
     page.on("request", request => {
       const requestUrl = request.url();
-      if (requestUrl.includes("padel-app-b8362-default-rtdb") || requestUrl.includes("identitytoolkit.googleapis.com") || requestUrl.includes("securetoken.googleapis.com")) externalFirebaseRequests.push(requestUrl);
+      const parsedUrl = new URL(requestUrl);
+      const isLocalEmulator =
+        (parsedUrl.hostname === "127.0.0.1" || parsedUrl.hostname === "localhost") &&
+        (parsedUrl.port === "9000" || parsedUrl.port === "9099");
+      const isProductionFirebase =
+        parsedUrl.hostname === "padel-app-b8362-default-rtdb.europe-west1.firebasedatabase.app" ||
+        parsedUrl.hostname === "padel-app-b8362-default-rtdb.firebaseio.com" ||
+        parsedUrl.hostname === "identitytoolkit.googleapis.com" ||
+        parsedUrl.hostname === "securetoken.googleapis.com";
+      if (isProductionFirebase && !isLocalEmulator) externalFirebaseRequests.push(requestUrl);
     });
     page.on("requestfailed", request => {
       failedRequests.push({
