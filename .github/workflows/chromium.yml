@@ -19,9 +19,9 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Start Firebase emulators
         run: |
-          npx firebase emulators:start --only auth,database --project demo-padel-schema > /tmp/firebase-emulators.log 2>&1 &
+          npx firebase emulators:start --only auth,database --project padel-app-b8362 > /tmp/firebase-emulators.log 2>&1 &
           for i in {1..60}; do
-            if curl -fsS http://127.0.0.1:9099/ > /dev/null 2>&1 && curl -fsS http://127.0.0.1:9000/ > /dev/null 2>&1; then exit 0; fi
+            if curl -sS http://127.0.0.1:9099/ > /dev/null 2>&1 && curl -sS http://127.0.0.1:9000/ > /dev/null 2>&1; then exit 0; fi
             sleep 2
           done
           cat /tmp/firebase-emulators.log
