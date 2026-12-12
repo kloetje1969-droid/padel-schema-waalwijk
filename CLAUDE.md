@@ -188,3 +188,10 @@ Deze sectie legt de afgeronde controle vast, zodat een volgende Claude Code-sess
 - Echte pushmeldingen en fysieke Android/iPhone-toestellen zijn tijdens deze controleronde niet opnieuw volledig getest.
 - PR #65 wijzigde alleen de Chromium-testcode en workflow; geen appcode, Firebase-regels, databasegegevens of productie-instellingen.
 - Tijdens de controleronde van 12 december is geen appcode of Firebase-configuratie gewijzigd; alleen de bestaande tests en documentatie zijn gecontroleerd.
+
+
+### Aanvullende Chromium-interactietest — 12 december 2026
+- In de volgende test-PR wordt de Robert-pincodekeuze niet langer kunstmatig zichtbaar gemaakt door rechtstreeks de CSS-weergave van `#pinModal` te veranderen.
+- De Chromium-test kiest nu via `#userSelect` daadwerkelijk Robert en roept de bestaande `changeUser()`-handler aan. Daarmee wordt de echte UI-route getest: modal openen, pincodeveld leegmaken, annuleren, modal sluiten en de vorige naamkeuze herstellen.
+- De test vult vóór annuleren uitsluitend een tijdelijke testwaarde in het lokale invoerveld. Hij roept `confirmRobertPin()` of `loginMetPin()` niet aan, gebruikt geen echte pincode en maakt geen Firebase-login of databasewijziging.
+- Dit is een sterkere UI-interactietest, maar nog steeds geen volledige ingelogde acceptatietest. De app-preview gebruikt de echte database en de productiegeheimen zijn niet beschikbaar in de cloudtest; daarom worden geen echte gebruikerssessies of schrijfhandelingen nagebootst.
