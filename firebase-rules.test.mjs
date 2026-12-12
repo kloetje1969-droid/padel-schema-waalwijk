@@ -98,7 +98,7 @@ test('onlineSessies: lid start sessie en werkt alleen laatst bij; wijzigen of wi
   const sessie = path(lid, 'onlineSessies/test-sessie');
   const nu = Date.now();
   await assertSucceeds(set(sessie, { naam: 'Marcel', sinds: nu - 1000, laatst: nu }));
-  await assertSucceeds(update(sessie, { laatst: nu + 1 }));
+  await assertSucceeds(update(sessie, { laatst: Date.now() - 500 }));
   await assertFails(update(sessie, { naam: 'Mark' }));
   await assertFails(remove(sessie));
   await assertFails(get(sessie));
