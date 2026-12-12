@@ -26,7 +26,7 @@ jobs:
           done
           cat /tmp/chromium-http.log
           exit 1
-      - name: Test in Chromium at mobile widths
+      - name: Test in Chromium at mobile, tablet and desktop widths
         run: node browser-smoke.mjs
       - name: Upload screenshots and report
         if: always()
