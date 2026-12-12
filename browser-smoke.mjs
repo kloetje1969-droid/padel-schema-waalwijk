@@ -79,7 +79,10 @@ try {
     const uiChecks = {
       pinEyeShowsPassword: false,
       pinEyeHidesPasswordAgain: false,
-      robertCancelClosesModal: false
+      robertSelectionOpensModal: false,
+      robertCancelClosesModal: false,
+      robertCancelRestoresPreviousSelection: false,
+      robertPinInputIsCleared: false
     };
 
     if (metrics.pinInputPresent) {
@@ -92,14 +95,27 @@ try {
     }
 
     if (metrics.robertPinModalPresent) {
-      await page.locator("#pinModal").evaluate(element => {
-        element.style.display = "flex";
-      });
-      await page.locator('#pinModal button[onclick="cancelRobertSelect()"]').click();
-      uiChecks.robertCancelClosesModal =
-        await page.locator("#pinModal").evaluate(element =>
-          getComputedStyle(element).display === "none"
-        );
+      // Doorloop de echte naamkeuze-handler. Deze opent alleen het Robert-pincodevenster
+      // en roept geen Firebase-login aan zolang de gebruiker annuleert.
+      const userSelect = page.locator("#userSelect");
+      if (await userSelect.count()) {
+        await userSelect.selectOption("Robert");
+        await page.evaluate(() => window.changeUser());
+        uiChecks.robertSelectionOpensModal =
+          await page.locator("#pinModal").evaluate(element =>
+            getComputedStyle(element).display !== "none"
+          );
+        uiChecks.robertPinInputIsCleared =
+          await page.locator("#robertPinInput").inputValue() === "";
+        await page.locator("#robertPinInput").fill("alleen-testwaarde");
+        await page.locator('#pinModal button[onclick="cancelRobertSelect()"]').click();
+        uiChecks.robertCancelClosesModal =
+          await page.locator("#pinModal").evaluate(element =>
+            getComputedStyle(element).display === "none"
+          );
+        uiChecks.robertCancelRestoresPreviousSelection =
+          await userSelect.inputValue() !== "Robert";
+      }
     }
 
     // A browser does not necessarily request a linked web app manifest in headless mode.
