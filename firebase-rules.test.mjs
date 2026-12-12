@@ -139,7 +139,7 @@ test('BBQ en Borrel: geldige antwoorden; datumkeuze alleen Robert', async () => 
   await assertFails(set(path(lid, 'padelData/bbqBorrel/gekozen'), '2026-12-20'));
   await assertSucceeds(set(path(owner, 'padelData/bbqBorrel/gekozen'), '2026-12-20'));
   await assertFails(set(path(owner, 'padelData/bbqBorrel/gekozen'), '2026-13-40'));
-  await assertSucceeds(set(path(lid, 'padelData/bbqBorrel/gemeld'), 'MK:2026-12'));
+  await assertSucceeds(set(path(lid, 'padelData/bbqBorrel/gemeld'), 'M:2026-12'));
 });
 
 test('foutlog: lid voegt geldige nieuwe melding toe; kan niet lezen of overschrijven', async () => {
