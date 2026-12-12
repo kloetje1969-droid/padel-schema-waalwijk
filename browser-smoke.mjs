@@ -43,7 +43,7 @@ try {
       try {
         const url = new URL(response.url());
         if (url.origin === new URL(baseURL).origin) {
-          localResponses.set(url.pathname.replace(/^\\//, ""), response.status());
+          localResponses.set(url.pathname.replace(/^\/+/, ""), response.status());
         }
       } catch {
         // Ignore malformed/non-HTTP response URLs.
