@@ -30,7 +30,7 @@
         }
     </script>
     
-    <link rel="stylesheet" href="stijl.css?v=9.25">
+    <link rel="stylesheet" href="stijl.css?v=9.26">
 </head>
 <body>
 
@@ -427,10 +427,10 @@
     </div>
 </div>
 
-<script src="foutlog.js?v=9.25"></script>
+<script src="foutlog.js?v=9.26"></script>
 <script>
 
-    const APP_VERSION = "9.25"; // HET ENIGE versienummer: titel en voettekst nemen dit over
+    const APP_VERSION = "9.26"; // HET ENIGE versienummer: titel en voettekst nemen dit over
     document.title = 'Padelschema - Rooster & Chat (V' + APP_VERSION + ')';
     (function () { const el = document.getElementById('appVersieLabel'); if (el) el.textContent = 'Padelschema V' + APP_VERSION; })();
     const VAPID_KEY = 'BBuJzbxybFwf4UN4SZQFBiHhYQqtEpvt8759qIRYfoCbG-hPotXxFka4sKjT2_zovS6UOqC2TeSh_Bm6C3qf0Eg';
@@ -4529,7 +4529,8 @@
             const formattedTime = formatMessageTime(m.timestamp, m.tijd);
             const tijdWeergave = formattedTime ? `<span style="font-size: 0.75rem; color: var(--text-muted); margin-left: 6px; font-weight: normal;">${esc(formattedTime)}</span>` : '';
 
-            let canDelete = (currentUserName === "Robert" || isSelf || (isSystem && currentUserName === "Robert"));
+            // Sinds 9.26: alleen Robert mag berichten verwijderen (de databaseregels staan leden alleen toevoegen toe)
+            let canDelete = (currentUserName === "Robert");
             let deleteBtnHtml = canDelete ? `<button class="delete-msg-btn" onclick="deleteMessage('${m.key}')" title="Verwijder bericht">✕</button>` : '';
 
             if (isSystem) {
@@ -4633,7 +4634,7 @@
     }
 
     async function deleteMessage(key) {
-        if (!key) return;
+        if (!key || currentUserName !== "Robert") return;
         const ok = await bevestigDialoog({
             titel: '⚠️ Let op!',
             regels: ['Dit bericht verwijderen?', 'Het bericht verdwijnt voor iedereen.'],
@@ -4689,9 +4690,9 @@
         document.getElementById('imageModal').style.display = 'none';
     }
 </script>
-<script src="offline.js?v=9.25"></script>
-<script src="uitgelicht.js?v=9.25"></script>
-<script src="tabbalk.js?v=9.25"></script>
+<script src="offline.js?v=9.26"></script>
+<script src="uitgelicht.js?v=9.26"></script>
+<script src="tabbalk.js?v=9.26"></script>
 
 </body>
 </html>
